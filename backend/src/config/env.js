@@ -1,0 +1,26 @@
+const path = require('path');
+
+// Neon CLI writes DATABASE_URL to the repo root (.env.local). Local overrides stay in backend/.env.
+require('dotenv').config({ path: path.resolve(__dirname, '../../../.env.local') });
+require('dotenv').config({ path: path.resolve(__dirname, '../../.env') });
+
+const DEV_SECRET = 'dev-only-secret-change-me';
+
+const env = {
+  nodeEnv: process.env.NODE_ENV || 'development',
+  port: Number(process.env.PORT) || 4000,
+  databaseUrl:
+    process.env.DATABASE_URL || 'postgres://postgres:postgres@localhost:5432/nice',
+  /** Non-pooled URL for psql migrations (Neon best practice). Falls back to DATABASE_URL. */
+  databaseUrlUnpooled:
+    process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL || 'postgres://postgres:postgres@localhost:5432/nice',
+  jwtSecret: process.env.JWT_SECRET || DEV_SECRET,
+  jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
+  corsOrigin: process.env.CORS_ORIGIN || 'http://localhost:3000',
+};
+
+if (env.nodeEnv === 'production' && env.jwtSecret === DEV_SECRET) {
+  throw new Error('JWT_SECRET must be set in production');
+}
+
+module.exports = env;

@@ -1,0 +1,99 @@
+'use client';
+
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
+import { ApiRequestError, clearToken, getMe, getToken, login as apiLogin, register as apiRegister, setToken } from '@/services/api';
+import type { RoleName, User } from '@/types';
+
+interface AuthContextValue {
+  user: User | null;
+  loading: boolean;
+  login: (email: string, password: string) => Promise<void>;
+  register: (input: {
+    email: string;
+    password: string;
+    full_name: string;
+    phone?: string;
+    roles: RoleName[];
+  }) => Promise<void>;
+  logout: () => void;
+  refreshUser: () => Promise<void>;
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const router = useRouter();
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const refreshUser = useCallback(async () => {
+    const token = getToken();
+    if (!token) {
+      setUser(null);
+      return;
+    }
+    try {
+      const { user: me } = await getMe();
+      setUser(me);
+    } catch {
+      clearToken();
+      setUser(null);
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshUser().finally(() => setLoading(false));
+  }, [refreshUser]);
+
+  const login = useCallback(
+    async (email: string, password: string) => {
+      const { user: u, token } = await apiLogin(email, password);
+      setToken(token);
+      setUser(u);
+      router.push('/dashboard');
+    },
+    [router]
+  );
+
+  const register = useCallback(
+    async (input: {
+      email: string;
+      password: string;
+      full_name: string;
+      phone?: string;
+      roles: RoleName[];
+    }) => {
+      const { user: u, token } = await apiRegister(input);
+      setToken(token);
+      setUser(u);
+      router.push('/dashboard');
+    },
+    [router]
+  );
+
+  const logout = useCallback(() => {
+    clearToken();
+    setUser(null);
+    router.push('/login');
+  }, [router]);
+
+  const value = useMemo(
+    () => ({ user, loading, login, register, logout, refreshUser }),
+    [user, loading, login, register, logout, refreshUser]
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth must be used within AuthProvider');
+  return ctx;
+}
+
+export function getAuthErrorMessage(err: unknown) {
+  if (err instanceof ApiRequestError) return err.message;
+  if (err instanceof Error) return err.message;
+  return 'Something went wrong';
+}
