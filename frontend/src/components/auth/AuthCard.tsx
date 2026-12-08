@@ -20,9 +20,23 @@ type AuthCardProps = {
   error?: string | null;
   onSubmit: (e: React.FormEvent<HTMLFormElement>) => void;
   children?: React.ReactNode;
+  loginTitle?: string;
+  loginSubtitle?: string;
+  panelTitle?: string;
+  registerHref?: string;
 };
 
-export function AuthCard({ mode, submitting, error, onSubmit, children }: AuthCardProps) {
+export function AuthCard({
+  mode,
+  submitting,
+  error,
+  onSubmit,
+  children,
+  loginTitle,
+  loginSubtitle,
+  panelTitle,
+  registerHref = '/register',
+}: AuthCardProps) {
   const isLogin = mode === 'login';
 
   return (
@@ -33,14 +47,18 @@ export function AuthCard({ mode, submitting, error, onSubmit, children }: AuthCa
           <NiceLogoMark />
           <span className="text-sm font-semibold tracking-tight">NICE</span>
         </div>
-        <h2 className="relative mt-auto max-w-[18ch] text-balance text-[26px] font-semibold leading-[1.15] tracking-tight">
-          Equipment rental and raw materials, one Ogun cluster login.
+        <h2 className="relative mt-auto max-w-[20ch] text-balance text-[26px] font-semibold leading-[1.15] tracking-tight">
+          {panelTitle ?? 'Equipment rental and raw materials, one Ogun cluster login.'}
         </h2>
         <AuthSocialProof />
       </div>
 
       <form className="flex flex-col justify-center gap-5 p-8" onSubmit={onSubmit} noValidate>
-        <AuthHeading isLogin={isLogin} />
+        <AuthHeading
+          isLogin={isLogin}
+          title={isLogin ? loginTitle : undefined}
+          subtitle={isLogin ? loginSubtitle : undefined}
+        />
         {error ? (
           <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
             {error}
@@ -54,7 +72,7 @@ export function AuthCard({ mode, submitting, error, onSubmit, children }: AuthCa
           {isLogin ? (
             <>
               No account?{' '}
-              <Link href="/register" className="font-medium text-slate-900 hover:underline">
+              <Link href={registerHref} className="font-medium text-slate-900 hover:underline">
                 Register your business
               </Link>
             </>
@@ -96,12 +114,24 @@ function AuthSocialProof() {
   );
 }
 
-function AuthHeading({ isLogin }: { isLogin: boolean }) {
+function AuthHeading({
+  isLogin,
+  title,
+  subtitle,
+}: {
+  isLogin: boolean;
+  title?: string;
+  subtitle?: string;
+}) {
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-lg font-semibold text-slate-900">{isLogin ? 'Welcome back' : 'Join NICE'}</span>
+      <span className="text-lg font-semibold text-slate-900">
+        {isLogin ? (title ?? 'Welcome back') : 'Join NICE'}
+      </span>
       <span className="text-xs text-slate-500">
-        {isLogin ? 'Sign in to manage equipment, materials and bookings.' : 'One account for equipment rental and raw materials.'}
+        {isLogin
+          ? (subtitle ?? 'Sign in to manage equipment, materials and bookings.')
+          : 'One account for equipment rental and raw materials.'}
       </span>
     </div>
   );
@@ -110,9 +140,16 @@ function AuthHeading({ isLogin }: { isLogin: boolean }) {
 export function AuthFields({
   showRoles,
   className,
+  defaultEmail,
+  defaultPassword,
+  isLogin = !showRoles,
 }: {
   showRoles?: boolean;
   className?: string;
+  defaultEmail?: string;
+  /** Dev/demo only — pre-fills password on persona login pages */
+  defaultPassword?: string;
+  isLogin?: boolean;
 }) {
   return (
     <div className={cn('flex flex-col gap-3', className)}>
@@ -128,7 +165,16 @@ export function AuthFields({
         <Label htmlFor="email" className="text-xs">
           Email
         </Label>
-        <Input id="email" name="email" type="email" required autoComplete="email" placeholder="you@business.com" />
+        <Input
+          id="email"
+          name="email"
+          type={isLogin ? 'text' : 'email'}
+          inputMode="email"
+          required
+          autoComplete="email"
+          placeholder="you@business.com"
+          defaultValue={defaultEmail}
+        />
       </div>
       {showRoles ? (
         <div className="flex flex-col gap-1.5">
@@ -152,9 +198,10 @@ export function AuthFields({
           name="password"
           type="password"
           required
-          minLength={8}
+          minLength={isLogin ? undefined : 8}
           autoComplete={showRoles ? 'new-password' : 'current-password'}
-          placeholder="••••••••"
+          placeholder={isLogin ? 'Enter your password' : 'At least 8 characters'}
+          defaultValue={defaultPassword}
         />
       </div>
     </div>

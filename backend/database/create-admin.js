@@ -1,6 +1,8 @@
 // Creates (or promotes) the first admin account.
 //   ADMIN_EMAIL=you@example.com ADMIN_PASSWORD='a-long-password' npm run db:create-admin
-require('dotenv').config();
+const path = require('path');
+require('dotenv').config({ path: path.resolve(__dirname, '../../.env.local') });
+require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
 const bcrypt = require('bcryptjs');
 const db = require('../src/config/db');
 

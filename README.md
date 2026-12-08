@@ -8,9 +8,13 @@ One platform, two marketplaces on a single login: **Equipment Rental** and **Raw
 | API | Node.js, Express | `backend/` |
 | Database | PostgreSQL on [Neon](https://neon.tech) (or local Postgres) | `backend/database/`, `neon.ts` |
 
-Start with these docs: [`docs/TASKS.md`](docs/TASKS.md) (who builds what), [`docs/WORKFLOW.md`](docs/WORKFLOW.md) (branches, PRs, merging), [`docs/api-documentation.md`](docs/api-documentation.md) (API contract).
+Start with these docs: [`docs/HOW-TO-RUN.md`](docs/HOW-TO-RUN.md) (**how to run the system**), [`docs/PROJECT-STATUS.md`](docs/PROJECT-STATUS.md) (**done vs remaining** vs the 5-day plan), [`docs/TASKS.md`](docs/TASKS.md) (who builds what), [`docs/WORKFLOW.md`](docs/WORKFLOW.md) (branches, PRs, merging), [`docs/api-documentation.md`](docs/api-documentation.md) (API contract).
+
+**Demo logins** (after `npm run db:seed-demo`): [Admin](http://localhost:3000/login/admin) · [Customer](http://localhost:3000/login/customer) · [Vendor](http://localhost:3000/login/vendor) — details in [`docs/HOW-TO-RUN.md`](docs/HOW-TO-RUN.md).
 
 ## Run it locally
+
+> Full step-by-step: **[`docs/HOW-TO-RUN.md`](docs/HOW-TO-RUN.md)**
 
 You need Node.js 20+ and either a Neon project or local PostgreSQL 14+.
 
@@ -23,6 +27,7 @@ npm install
 neon deploy                    # syncs neon.ts → branch, writes DATABASE_URL* to .env.local
 npm run db:schema              # uses DATABASE_URL_UNPOOLED for migrations
 npm run db:seed
+npm run db:seed-demo           # admin@nice.demo, customer@nice.demo, vendor@nice.demo
 ```
 
 The API loads `DATABASE_URL` from the root `.env.local` (pooled endpoint for `pg`); add `JWT_SECRET` there too if it is missing.
@@ -56,6 +61,10 @@ cp ../.env.example .env.local  # keep only the FRONTEND lines
 npm install
 npm run dev
 ```
+
+From the **repo root** you can also run `npm run dev` (same as `cd frontend && npm run dev`).
+
+If the page looks like plain HTML (no green hero, links run together), the dev cache is stale. Stop the server, run `npm run clean:web`, then start `npm run dev` again from `frontend/`.
 
 Checks before every PR: `npm run typecheck` and `npm run build`.
 

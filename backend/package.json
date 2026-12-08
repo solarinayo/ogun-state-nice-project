@@ -13,7 +13,10 @@
     "test": "jest --runInBand --forceExit",
     "db:schema": "node scripts/db-psql.js -f database/schema.sql",
     "db:seed": "node scripts/db-psql.js -f database/seeds/seed.sql",
-    "db:create-admin": "node database/create-admin.js"
+    "db:onboarding": "node scripts/db-psql.js -f database/migrations/002-onboarding.sql",
+    "db:applications": "node scripts/db-psql.js -f database/migrations/003-applications.sql",
+    "db:create-admin": "node database/create-admin.js",
+    "db:seed-demo": "node database/seed-demo-users.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

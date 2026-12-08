@@ -43,8 +43,9 @@ export const register = (input: {
   email: string;
   password: string;
   full_name: string;
-  phone?: string;
+  phone: string;
   roles: RoleName[];
+  onboarding?: Record<string, unknown>;
 }) => api<AuthResponse>('/auth/register', { method: 'POST', body: JSON.stringify(input) });
 
 export const login = (email: string, password: string) =>

@@ -7,11 +7,16 @@ export default function Navbar() {
   const { user, loading, logout } = useAuth();
 
   return (
-    <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur">
-      <div className="container-page flex h-16 items-center justify-between">
-        <Link href="/" className="flex items-center gap-2 font-bold text-brand-700">
-          <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-600 text-sm text-white">N</span>
-          <span>NICE</span>
+    <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/95 shadow-sm backdrop-blur-md">
+      <div className="container-page flex h-[4.25rem] items-center justify-between gap-4">
+        <Link href="/" className="flex items-center gap-2.5 font-bold text-brand-700">
+          <span
+            aria-hidden="true"
+            className="grid h-8 w-8 flex-none place-items-center rounded-lg bg-brand-600 text-sm text-white"
+          >
+            N
+          </span>
+          <span className="tracking-tight">NICE</span>
         </Link>
 
         <nav className="hidden items-center gap-6 text-sm font-medium text-slate-600 md:flex">
@@ -36,14 +41,14 @@ export default function Navbar() {
               <Link href="/dashboard" className="btn-outline hidden sm:inline-flex">
                 Dashboard
               </Link>
-              <button type="button" onClick={logout} className="btn-primary">
-                Log out
+              <button type="button" onClick={logout} className="btn-outline border-slate-300">
+                Sign out
               </button>
             </>
           ) : (
             <>
               <Link href="/login" className="btn-outline">
-                Log in
+                Sign in
               </Link>
               <Link href="/register" className="btn-primary">
                 Register

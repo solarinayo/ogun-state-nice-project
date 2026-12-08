@@ -1,12 +1,12 @@
 const router = require('express').Router();
 const { authenticate, requireRole } = require('../middleware/auth');
+const asyncHandler = require('../utils/asyncHandler');
+const ctrl = require('../controllers/admin.controller');
 
-// Everything under /api/admin is admin-only.
 router.use(authenticate, requireRole('admin'));
 
-// TODO (task B10): users approve / suspend, listings approve / reject, dashboard counts
-// See docs/api-documentation.md
-
-router.use((req, res) => res.status(501).json({ error: { message: 'Not implemented yet' } }));
+router.get('/counts', asyncHandler(ctrl.dashboardCounts));
+router.get('/applications', asyncHandler(ctrl.listApplications));
+router.patch('/applications/:userId', asyncHandler(ctrl.reviewApplication));
 
 module.exports = router;

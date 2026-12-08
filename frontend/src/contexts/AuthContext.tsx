@@ -13,8 +13,9 @@ interface AuthContextValue {
     email: string;
     password: string;
     full_name: string;
-    phone?: string;
+    phone: string;
     roles: RoleName[];
+    onboarding?: Record<string, unknown>;
   }) => Promise<void>;
   logout: () => void;
   refreshUser: () => Promise<void>;
@@ -61,8 +62,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       email: string;
       password: string;
       full_name: string;
-      phone?: string;
+      phone: string;
       roles: RoleName[];
+      onboarding?: Record<string, unknown>;
     }) => {
       const { user: u, token } = await apiRegister(input);
       setToken(token);
@@ -93,7 +95,16 @@ export function useAuth() {
 }
 
 export function getAuthErrorMessage(err: unknown) {
-  if (err instanceof ApiRequestError) return err.message;
+  if (err instanceof ApiRequestError) {
+    const detail = err.details?.[0]?.message;
+    if (detail && err.message === 'Validation failed') {
+      return detail;
+    }
+    if (detail && !err.message.includes(detail)) {
+      return `${err.message}: ${detail}`;
+    }
+    return err.message;
+  }
   if (err instanceof Error) return err.message;
   return 'Something went wrong';
 }

@@ -19,10 +19,11 @@ CREATE TABLE users (
   password_hash TEXT NOT NULL,
   full_name     TEXT NOT NULL,
   phone         TEXT,
-  status        TEXT NOT NULL DEFAULT 'pending'
-                CHECK (status IN ('pending', 'approved', 'suspended')),
-  created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+  status          TEXT NOT NULL DEFAULT 'pending'
+                  CHECK (status IN ('pending', 'approved', 'suspended')),
+  onboarding_data JSONB NOT NULL DEFAULT '{}'::jsonb,  -- per-role signup answers for admin review
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 -- One account, many roles
@@ -43,9 +44,14 @@ CREATE TABLE business_profiles (
   phone         TEXT,
   email         TEXT,
   cac_number    TEXT,
-  verified      BOOLEAN NOT NULL DEFAULT FALSE,  -- set by admin
-  created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+  verified             BOOLEAN NOT NULL DEFAULT FALSE,  -- set by admin
+  application_status   TEXT NOT NULL DEFAULT 'draft'
+                       CHECK (application_status IN ('draft', 'submitted', 'under_review', 'needs_info', 'approved', 'rejected')),
+  application_details  JSONB NOT NULL DEFAULT '{}'::jsonb,
+  compliance           JSONB NOT NULL DEFAULT '{}'::jsonb,
+  admin_review_notes   TEXT,
+  created_at           TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at           TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 -- ----------------------------------------------------------- EQUIPMENT

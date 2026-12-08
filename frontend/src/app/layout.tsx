@@ -15,7 +15,7 @@ export const metadata: Metadata = {
     'Rent construction equipment and source raw materials from verified businesses in the Ogun cluster.',
 };
 
-export const viewport: Viewport = { width: 'device-width', initialScale: 1 };
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#188046' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

@@ -1,7 +1,10 @@
 const router = require('express').Router();
+const { authenticate } = require('../middleware/auth');
+const asyncHandler = require('../utils/asyncHandler');
+const ctrl = require('../controllers/profiles.controller');
 
-// TODO (task B2): GET /me, PUT /me, GET /:id  -- see docs/api-documentation.md
-
-router.use((req, res) => res.status(501).json({ error: { message: 'Not implemented yet' } }));
+router.get('/me/application', authenticate, asyncHandler(ctrl.getMyApplication));
+router.put('/me/application/compliance', authenticate, asyncHandler(ctrl.updateMyCompliance));
+router.post('/me/application/submit', authenticate, asyncHandler(ctrl.submitMyApplication));
 
 module.exports = router;

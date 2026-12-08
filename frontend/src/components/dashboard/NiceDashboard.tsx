@@ -47,6 +47,7 @@ import {
   Flag,
   LayoutDashboard,
   LifeBuoy,
+  LogOut,
   Lock,
   MessageSquare,
   Moon,
@@ -62,15 +63,28 @@ import {
   UserPlus,
   UserRound,
   Users,
+  ClipboardCheck,
+  Shield,
   Video,
   X,
   type LucideIcon,
 } from "lucide-react";
+import { AdminApprovalsView } from "@/components/dashboard/AdminApprovalsView";
+import { ListingApplicationView } from "@/components/dashboard/ListingApplicationView";
+import { isListingVendor } from "@/services/application";
+import type { RoleName } from "@/types";
 
 /* ------------------------------------------------------------------ types */
 
 type FullView = "analytics" | "team" | "help";
-export type NiceBoardView = "dashboard" | "tasks" | "calendar" | "settings" | FullView;
+export type NiceBoardView =
+  | "dashboard"
+  | "tasks"
+  | "calendar"
+  | "settings"
+  | "listing"
+  | "approvals"
+  | FullView;
 type View = NiceBoardView;
 type Theme = "light" | "dark";
 type Status = "todo" | "progress" | "review" | "done";
@@ -147,6 +161,10 @@ export interface NiceDashboardProps {
   userEmail?: string;
   /** Account approval state — pending shows a banner. */
   userStatus?: "pending" | "approved" | "suspended";
+  /** Roles drive listing application + admin approval nav. */
+  userRoles?: RoleName[];
+  /** Refresh auth user after application submit (status may change). */
+  onRefreshUser?: () => Promise<void>;
   /** Called from Profile settings Sign out. */
   onLogout?: () => void;
   className?: string;
@@ -268,6 +286,20 @@ const NAV_GROUPS: { id: string; label: string; items: NavItem[] }[] = [
   },
 ];
 const NAV: NavItem[] = NAV_GROUPS.flatMap((g) => g.items);
+
+function navGroupsForRoles(roles?: RoleName[]) {
+  const marketplace = [...NAV_GROUPS[0].items];
+  if (roles && isListingVendor(roles)) {
+    marketplace.splice(1, 0, { id: "listing", label: "List on NICE", icon: ClipboardCheck });
+  }
+  if (roles?.includes("admin")) {
+    marketplace.push({ id: "approvals", label: "Approvals", icon: Shield });
+  }
+  return [
+    { ...NAV_GROUPS[0], items: marketplace },
+    NAV_GROUPS[1],
+  ];
+}
 
 /** What each full-template page holds, taken from the template's own markup. */
 const FULL: Record<FullView, { title: string; sub: string; points: string[] }> = {
@@ -2605,12 +2637,14 @@ function Sidebar({
   workspaceName,
   openCount,
   sprintPct,
+  navGroups,
 }: {
   view: View;
   onGo: (v: View) => void;
   workspaceName: string;
   openCount: number;
   sprintPct: number;
+  navGroups: { id: string; label: string; items: NavItem[] }[];
 }) {
   const reduce = useReducedMotion();
   const [scope, run] = useAnimate<HTMLSpanElement>();
@@ -2645,7 +2679,7 @@ function Sidebar({
       </div>
       <div className="relative mt-8">
         <span ref={scope} aria-hidden="true" className="pointer-events-none absolute left-0 top-0 z-[1] h-10 w-[5px] origin-center rounded-r-md bg-[var(--fy-700)] opacity-0" />
-        {NAV_GROUPS.map((g, gi) => (
+        {navGroups.map((g, gi) => (
           <nav key={g.id} aria-labelledby={`fy-nav-${g.id}`} className={gi ? "mt-5" : ""}>
             <p id={`fy-nav-${g.id}`} className="px-7 pb-3 text-xs font-medium uppercase tracking-[0.06em] text-[var(--fy-faint)]">
               {g.label}
@@ -2935,9 +2969,12 @@ export default function NiceDashboard({
   theme: themeProp = "light",
   userEmail,
   userStatus,
+  userRoles,
+  onRefreshUser,
   onLogout,
   className = "",
 }: NiceDashboardProps) {
+  const navGroups = useMemo(() => navGroupsForRoles(userRoles), [userRoles]);
   const [theme, setTheme] = useState<Theme>(themeProp);
   const [accent, setAccent] = useState(accentProp);
   const [weekStart, setWeekStart] = useState<0 | 1>(1);
@@ -3099,32 +3136,55 @@ export default function NiceDashboard({
               initial={{ opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
-              className="sticky top-0 z-[80] border-b border-amber-200/80 bg-[var(--fy-amber-bg)] px-4 py-3 text-center text-[14px] font-medium text-[var(--fy-amber)]"
+              className="sticky top-0 z-[80] flex flex-wrap items-center justify-center gap-3 border-b border-amber-200/80 bg-[var(--fy-amber-bg)] px-4 py-3 text-center text-[14px] font-medium text-[var(--fy-amber)]"
             >
-              Your account is awaiting admin approval.
+              <span>
+                {userRoles && isListingVendor(userRoles)
+                  ? "Complete your listing application and wait for admin approval."
+                  : "Your account is awaiting admin approval."}
+              </span>
+              {userRoles && isListingVendor(userRoles) ? (
+                <button
+                  type="button"
+                  onClick={() => go("listing")}
+                  className="rounded-full bg-[var(--fy-700)] px-3 py-1 text-[12px] font-semibold text-white"
+                >
+                  Open application
+                </button>
+              ) : null}
             </motion.div>
           ) : null}
         </AnimatePresence>
         <div className="mx-auto flex min-h-[100dvh] w-full max-w-[100rem] gap-[14px] p-2 sm:p-3 lg:h-[100dvh] lg:min-h-0 lg:overflow-hidden lg:p-4">
-          <Sidebar view={view} onGo={go} workspaceName={workspaceName} openCount={openCount} sprintPct={sprintPct} />
+          <Sidebar view={view} onGo={go} workspaceName={workspaceName} openCount={openCount} sprintPct={sprintPct} navGroups={navGroups} />
 
           <div className="flex min-w-0 flex-1 flex-col gap-2.5 sm:gap-[14px] lg:min-h-0">
             <motion.header
               initial={{ opacity: 0, y: -14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, ease: E_OUT, delay: 0.08 }}
-              className="relative z-30 flex flex-col gap-3 rounded-[24px] border border-black/[0.04] bg-white p-2.5 shadow-[0_1px_3px_rgba(0,0,0,0.02),0_4px_18px_rgba(0,0,0,0.04)] sm:flex-row sm:items-center sm:gap-3 sm:px-4 sm:py-3"
+              className="relative z-30 rounded-[26px] bg-muted p-2.5 shadow-[var(--fy-shadow)] sm:px-4 sm:py-3"
             >
-              <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-                <span className="grid h-11 w-11 flex-none place-items-center lg:hidden" title={workspaceName}>
-                  <Logo className="h-9 w-9" />
-                  <span className="sr-only">{workspaceName}</span>
-                </span>
-                <form role="search" className="relative min-w-0 flex-1 sm:max-w-[380px]" onSubmit={(e) => e.preventDefault()}>
+              <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3">
+                <div className="flex min-w-0 items-center gap-2.5 lg:hidden">
+                  <span className="grid h-10 w-10 flex-none place-items-center rounded-[12px] bg-card shadow-[inset_0_0_0_1px_var(--border)]" title={workspaceName}>
+                    <Logo className="h-7 w-7 text-[var(--fy-mark)]" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-[17px] font-semibold tracking-[-0.02em] text-foreground">{workspaceName}</span>
+                    <span className="block truncate text-[11px] font-medium text-muted-foreground">Ogun cluster marketplace</span>
+                  </span>
+                </div>
+
+                <form
+                  role="search"
+                  className="relative min-w-0 w-full sm:max-w-[400px] sm:flex-1 lg:max-w-[440px]"
+                  onSubmit={(e) => e.preventDefault()}
+                >
                   <label htmlFor="fy-search" className="sr-only">
                     Search projects, bookings, and vendors
                   </label>
-                  <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-foreground" aria-hidden="true" />
+                  <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[var(--fy-faint)]" aria-hidden="true" />
                   <input
                     ref={searchRef}
                     id="fy-search"
@@ -3139,13 +3199,14 @@ export default function NiceDashboard({
                     className="h-11 w-full rounded-full border-0 bg-card pl-11 pr-4 text-[15px] text-foreground outline-none placeholder:text-[var(--fy-faint)] focus-visible:shadow-[0_0_0_3px_var(--muted),0_0_0_5px_var(--fy-600)] sm:h-12 sm:pl-12 [&::-webkit-search-cancel-button]:hidden"
                   />
                 </form>
-                <div className="ml-auto flex items-center gap-1.5 sm:gap-3">
+
+                <div className="flex w-full items-center justify-end gap-1.5 sm:ml-auto sm:w-auto sm:gap-2">
                   <motion.button
                     type="button"
                     whileHover={{ y: -2 }}
                     onClick={() => setTheme(dark ? "light" : "dark")}
                     aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
-                    className="fy-focus relative grid h-11 w-11 place-items-center overflow-hidden rounded-full bg-card sm:h-12 sm:w-12"
+                    className="fy-focus relative grid h-11 w-11 flex-none place-items-center overflow-hidden rounded-full bg-card sm:h-12 sm:w-12"
                   >
                     <AnimatePresence mode="wait" initial={false}>
                       <motion.span key={theme} initial={{ y: 8, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -8, opacity: 0 }} transition={{ duration: 0.3, ease: E_OUT }}>
@@ -3153,7 +3214,7 @@ export default function NiceDashboard({
                       </motion.span>
                     </AnimatePresence>
                   </motion.button>
-                  <div className="sm:relative">
+                  <div className="relative">
                     <motion.button
                       ref={bellRef}
                       type="button"
@@ -3161,7 +3222,7 @@ export default function NiceDashboard({
                       onClick={() => setTray((o) => !o)}
                       aria-expanded={tray}
                       aria-label={unread ? `Notifications, ${notes.filter((n) => n.unread).length} new` : "Notifications"}
-                      className="fy-focus relative grid h-11 w-11 place-items-center rounded-full bg-card sm:h-12 sm:w-12"
+                      className="fy-focus relative grid h-11 w-11 flex-none place-items-center rounded-full bg-card sm:h-12 sm:w-12"
                     >
                       <Bell className="h-5 w-5" strokeWidth={1.8} />
                       <AnimatePresence>
@@ -3187,13 +3248,31 @@ export default function NiceDashboard({
                       ) : null}
                     </AnimatePresence>
                   </div>
-                  <button type="button" onClick={() => go("settings")} aria-label={`Account settings for ${me}`} className="fy-focus hidden items-center gap-3 rounded-full py-0.5 pl-0.5 pr-1.5 text-left sm:flex">
-                    <Avatar name={me} tint="#b8e0c8" size={44} />
-                    <span className="hidden xl:grid">
-                      <span className="max-w-[180px] truncate text-[15px] font-medium leading-tight">{me}</span>
-                      <span className="max-w-[180px] truncate text-[13px] text-muted-foreground">{profile.email}</span>
+                  <button
+                    type="button"
+                    onClick={() => go("settings")}
+                    aria-label={`Account settings for ${me}`}
+                    className="fy-focus hidden min-w-0 items-center gap-2.5 rounded-full bg-card py-1 pl-1 pr-3 text-left shadow-[inset_0_0_0_1px_var(--border)] sm:flex"
+                  >
+                    <Avatar name={me} tint="#b8e0c8" size={40} />
+                    <span className="hidden min-w-0 md:grid">
+                      <span className="max-w-[140px] truncate text-[14px] font-semibold leading-tight">{me}</span>
+                      <span className="max-w-[140px] truncate text-[11px] text-muted-foreground">{profile.email}</span>
                     </span>
                   </button>
+                  {onLogout ? (
+                    <motion.button
+                      type="button"
+                      whileHover={{ y: -1 }}
+                      whileTap={{ scale: 0.98 }}
+                      onClick={onLogout}
+                      className="fy-focus inline-flex h-11 flex-none items-center gap-2 rounded-full bg-card px-3 text-[13px] font-semibold text-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-[var(--fy-soft)] sm:h-12 sm:px-4 sm:text-[14px]"
+                    >
+                      <LogOut className="h-[17px] w-[17px] shrink-0 text-[var(--fy-mark)]" strokeWidth={2} aria-hidden="true" />
+                      <span className="hidden sm:inline">Sign out</span>
+                      <span className="sr-only sm:hidden">Sign out</span>
+                    </motion.button>
+                  ) : null}
                 </div>
               </div>
             </motion.header>
@@ -3229,6 +3308,10 @@ export default function NiceDashboard({
                     <TasksView q={q} tasks={tasks} setTasks={setTasks} people={people} today={today} fresh={fresh} onDialog={setDialog} onToast={say} />
                   ) : view === "calendar" ? (
                     <CalendarView q={q} people={people} today={today} weekStart={weekStart} />
+                  ) : view === "listing" ? (
+                    <ListingApplicationView onToast={say} onUserRefresh={onRefreshUser} />
+                  ) : view === "approvals" ? (
+                    <AdminApprovalsView onToast={say} />
                   ) : view === "settings" ? (
                     <SettingsView
                       theme={theme}

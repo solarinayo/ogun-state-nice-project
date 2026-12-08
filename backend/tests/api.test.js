@@ -23,7 +23,20 @@ describe('POST /api/auth/register validation', () => {
     email: 'owner@example.com',
     password: 'longenough1',
     full_name: 'Test Owner',
+    phone: '+2348012345678',
     roles: ['equipment_owner'],
+    onboarding: {
+      equipment_owner: {
+        business_name: 'Test Hire',
+        address: '1 Cluster Road',
+        city: 'Abeokuta',
+        machine_types: ['Excavators'],
+        fleet_size: '1–2 machines',
+        has_operator_certification: true,
+        has_equipment_insurance: false,
+        maintenance_ack: true,
+      },
+    },
   };
 
   test('rejects a short password', async () => {
@@ -43,6 +56,13 @@ describe('POST /api/auth/register validation', () => {
 
   test('does not allow self-registering as admin', async () => {
     const res = await request(app).post('/api/auth/register').send({ ...valid, roles: ['admin'] });
+    expect(res.status).toBe(400);
+  });
+
+  test('requires onboarding when registering as equipment owner', async () => {
+    const res = await request(app)
+      .post('/api/auth/register')
+      .send({ ...valid, onboarding: undefined });
     expect(res.status).toBe(400);
   });
 });
