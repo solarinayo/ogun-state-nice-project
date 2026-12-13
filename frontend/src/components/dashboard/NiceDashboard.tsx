@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * NICE marketplace dashboard — Fernly shell (motion, kanban, calendar, profile).
+ * OGUN NICE marketplace dashboard.
  */
 import {
   useEffect,
@@ -52,6 +52,7 @@ import {
   MessageSquare,
   Moon,
   Palette,
+  Package,
   Pause,
   Play,
   Plus,
@@ -71,7 +72,7 @@ import {
 } from "lucide-react";
 import { AdminApprovalsView } from "@/components/dashboard/AdminApprovalsView";
 import { ListingApplicationView } from "@/components/dashboard/ListingApplicationView";
-import { isListingVendor } from "@/services/application";
+import { adminCounts, isListingVendor } from "@/services/application";
 import type { RoleName } from "@/types";
 
 /* ------------------------------------------------------------------ types */
@@ -80,10 +81,17 @@ type FullView = "analytics" | "team" | "help";
 export type NiceBoardView =
   | "dashboard"
   | "tasks"
+  | "quotations"
+  | "orders"
   | "calendar"
   | "settings"
   | "listing"
+  | "products"
   | "approvals"
+  | "moderation"
+  | "users"
+  | "incoming"
+  | "incoming-quotes"
   | FullView;
 type View = NiceBoardView;
 type Theme = "light" | "dark";
@@ -92,8 +100,112 @@ type Tag = "Equipment" | "Materials" | "Logistics" | "Quote" | "Cluster";
 type Pri = "high" | "med" | "low";
 type Kind = "meeting" | "team" | "review" | "deadline" | "social";
 type TaskFilter = "all" | "mine" | "high" | "week";
-type DialogKind = "project" | "member" | "task";
+type DialogKind = "project" | "member" | "task"| "equipment" | "material" | "booking-request" | "quote-request";
 type Pico = "api" | "flow" | "dash" | "speed" | "qa" | "new";
+
+interface Listing {
+  id: string;
+  title: string;
+  type: "Equipment" | "Material";
+  status: "Approved" | "Pending" | "Rejected";
+  category?: string;
+  pricePerDay?: number;
+  unit?: string;
+  price?: number;
+  minimumOrderQuantity?: number;
+  location?: string;
+  description?: string;
+}
+
+type IncomingBookingStatus = "Pending" | "Accepted" | "Rejected";
+
+interface IncomingBooking {
+  id: string;
+  customerName: string;
+  listingTitle: string;
+  listingType: "Equipment" | "Material";
+  dates: string;
+  location: string;
+  message: string;
+  status: IncomingBookingStatus;
+}
+
+const SEED_INCOMING_BOOKINGS: IncomingBooking[] = [
+  {
+    id: "booking-1",
+    customerName: "Adebayo Olumide",
+    listingTitle: "Excavator (20-tonne)",
+    listingType: "Equipment",
+    dates: "15–17 December 2026",
+    location: "Abeokuta",
+    message: "Needed for a construction site.",
+    status: "Pending",
+  },
+  {
+    id: "booking-2",
+    customerName: "Funmi Adeola",
+    listingTitle: "Scaffolding set",
+    listingType: "Equipment",
+    dates: "18–20 December 2026",
+    location: "Ijebu Ode",
+    message: "Required for building work.",
+    status: "Accepted",
+  },
+  {
+    id: "booking-3",
+    customerName: "Tunde Bakare",
+    listingTitle: "Granite supply",
+    listingType: "Material",
+    dates: "21 December 2026",
+    location: "Sagamu",
+    message: "Request for a material delivery.",
+    status: "Rejected",
+  },
+];
+type IncomingQuoteStatus = "Pending" | "Replied";
+
+interface IncomingQuote {
+  id: string;
+  buyerName: string;
+  material: string;
+  quantity: string;
+  deliveryLocation: string;
+  message: string;
+  status: IncomingQuoteStatus;
+  reply?: string;
+}
+
+// TODO: API B7
+const SEED_INCOMING_QUOTES: IncomingQuote[] = [
+  {
+    id: "quote-1",
+    buyerName: "Chioma Adekunle",
+    material: "Granite",
+    quantity: "20 tonnes",
+    deliveryLocation: "Abeokuta",
+    message: "Please provide your best price for this quantity.",
+    status: "Pending",
+  },
+  {
+    id: "quote-2",
+    buyerName: "Kunle Adebayo",
+    material: "Sharp sand",
+    quantity: "15 tonnes",
+    deliveryLocation: "Sagamu",
+    message: "Kindly confirm availability and delivery cost.",
+    status: "Pending",
+  },
+  {
+    id: "quote-3",
+    buyerName: "Bisi Ogunleye",
+    material: "Cement",
+    quantity: "100 bags",
+    deliveryLocation: "Ijebu Ode",
+    message: "Please send your quotation for this order.",
+    status: "Replied",
+    reply: "Sample reply: Please contact us to confirm the current price.",
+  },
+];
 
 interface Person {
   id: string;
@@ -112,6 +224,148 @@ interface Task {
   prog: number;
   notes: number;
 }
+
+type CustomerBookingStatus = "Pending" | "Accepted" | "Confirmed" | "Completed";
+type CustomerQuotationStatus = "Sent" | "Quoted" | "Accepted";
+
+interface CustomerQuotation {
+  id: string;
+  materialTitle: string;
+  quantity: number;
+  unit: string;
+  deliveryLocation: string;
+  status: CustomerQuotationStatus;
+}
+
+interface CustomerBooking {
+  id: string;
+  equipmentTitle: string;
+  location: string;
+  startDate: string;
+  endDate: string;
+  status: CustomerBookingStatus;
+}
+
+const SEED_CUSTOMER_BOOKINGS: CustomerBooking[] = [
+  {
+    id: "customer-booking-1",
+    equipmentTitle: "Excavator (20-tonne)",
+    location: "Abeokuta",
+    startDate: "2026-12-15",
+    endDate: "2026-12-18",
+    status: "Pending",
+  },
+  {
+    id: "customer-booking-2",
+    equipmentTitle: "Concrete Mixer",
+    location: "Sagamu",
+    startDate: "2026-12-08",
+    endDate: "2026-12-10",
+    status: "Accepted",
+  },
+  {
+    id: "customer-booking-3",
+    equipmentTitle: "Tower Crane",
+    location: "Ota",
+    startDate: "2026-12-01",
+    endDate: "2026-12-05",
+    status: "Confirmed",
+  },
+  {
+    id: "customer-booking-4",
+    equipmentTitle: "Scaffolding Set",
+    location: "Ijebu Ode",
+    startDate: "2026-11-20",
+    endDate: "2026-11-22",
+    status: "Completed",
+  },
+];
+
+const SEED_CUSTOMER_QUOTATIONS: CustomerQuotation[] = [
+  {
+    id: "customer-quote-1",
+    materialTitle: "Granite",
+    quantity: 20,
+    unit: "Tonnes",
+    deliveryLocation: "Abeokuta",
+    status: "Sent",
+  },
+  {
+    id: "customer-quote-2",
+    materialTitle: "Sharp Sand",
+    quantity: 15,
+    unit: "Tonnes",
+    deliveryLocation: "Sagamu",
+    status: "Quoted",
+  },
+  {
+    id: "customer-quote-3",
+    materialTitle: "Cement",
+    quantity: 100,
+    unit: "Bags",
+    deliveryLocation: "Ijebu Ode",
+    status: "Accepted",
+  },
+];
+type CustomerOrderStatus =
+  | "Created"
+  | "Confirmed"
+  | "Dispatched"
+  | "Delivered";
+
+interface CustomerOrder {
+  id: string;
+  orderNumber: string;
+  itemTitle: string;
+  itemType: "Equipment" | "Material";
+  quantity: string;
+  deliveryLocation: string;
+  createdAt: string;
+  status: CustomerOrderStatus;
+}
+// TODO: API B8 — replace sample data with GET /orders/mine.
+const SEED_CUSTOMER_ORDERS: CustomerOrder[] = [
+  {
+    id: "customer-order-1",
+    orderNumber: "NICE-ORD-001",
+    itemTitle: "Granite",
+    itemType: "Material",
+    quantity: "20 tonnes",
+    deliveryLocation: "Abeokuta",
+    createdAt: "2026-12-05",
+    status: "Created",
+  },
+  {
+    id: "customer-order-2",
+    orderNumber: "NICE-ORD-002",
+    itemTitle: "Excavator (20-tonne)",
+    itemType: "Equipment",
+    quantity: "1 unit",
+    deliveryLocation: "Sagamu",
+    createdAt: "2026-12-02",
+    status: "Confirmed",
+  },
+  {
+    id: "customer-order-3",
+    orderNumber: "NICE-ORD-003",
+    itemTitle: "Cement",
+    itemType: "Material",
+    quantity: "100 bags",
+    deliveryLocation: "Ijebu Ode",
+    createdAt: "2026-11-25",
+    status: "Dispatched",
+  },
+  {
+    id: "customer-order-4",
+    orderNumber: "NICE-ORD-004",
+    itemTitle: "Concrete Mixer",
+    itemType: "Equipment",
+    quantity: "1 unit",
+    deliveryLocation: "Ota",
+    createdAt: "2026-11-15",
+    status: "Delivered",
+  },
+];
 
 interface Project {
   id: string;
@@ -238,9 +492,9 @@ const EVENTS: CalEvent[] = [
 ];
 
 const NOTICES: Notice[] = [
-  { id: "n1", who: "v2", verb: "updated", what: "Cement supply quote", tail: "to In progress", ago: "5m", unread: true, view: "tasks" },
-  { id: "n2", who: "v4", verb: "commented on", what: "Laterite delivery scheduling", tail: "", ago: "32m", unread: true, view: "tasks" },
-  { id: "n3", who: "v1", verb: "scheduled", what: "Equipment inspection", tail: "for today", ago: "1h", unread: true, view: "calendar" },
+  { id: "n1", who: "v2", verb: "published", what: "New equipment listing", tail: "on the NICE marketplace", ago: "5m", unread: true, view: "dashboard" },
+  { id: "n2", who: "v4", verb: "submitted", what: "Material quote request", tail: "for review", ago: "32m", unread: true, view: "dashboard" },
+  { id: "n3", who: "v1", verb: "updated", what: "Vendor application", tail: "status", ago: "1h", unread: true, view: "dashboard" },
 ];
 
 const STATUSES: { id: Status; label: string; dot: string }[] = [
@@ -288,12 +542,74 @@ const NAV_GROUPS: { id: string; label: string; items: NavItem[] }[] = [
 const NAV: NavItem[] = NAV_GROUPS.flatMap((g) => g.items);
 
 function navGroupsForRoles(roles?: RoleName[]) {
-  const marketplace = [...NAV_GROUPS[0].items];
-  if (roles && isListingVendor(roles)) {
-    marketplace.splice(1, 0, { id: "listing", label: "List on NICE", icon: ClipboardCheck });
+  const marketplace: NavItem[] = NAV_GROUPS[0].items.filter(
+    (item) => item.id === "dashboard",
+  );
+
+    // Bookings are only shown to customer accounts.
+  if (roles?.some((role) => role === "renter" || role === "buyer")) {
+    marketplace.push(
+      {
+        id: "tasks",
+        label: "Bookings",
+        icon: SquareCheckBig,
+      },
+      {
+        id: "quotations",
+        label: "My Quotations",
+        icon: MessageSquare,
+      },
+      {
+        id: "orders",
+        label: "My Orders",
+        icon: Package,
+      },
+    );
   }
-  if (roles?.includes("admin")) {
-    marketplace.push({ id: "approvals", label: "Approvals", icon: Shield });
+
+  // Vendor accounts can manage their listings and applications.
+  if (roles && isListingVendor(roles)) {
+    marketplace.push(
+      {
+        id: "incoming",
+        label: "Incoming bookings",
+        icon: SquareCheckBig,
+      },
+      {
+        id: "incoming-quotes",
+        label: "Incoming quotes",
+        icon: MessageSquare,
+      },
+      {
+        id: "listing",
+        label: "List on NICE",
+        icon: ClipboardCheck,
+      },
+      {
+        id: "products",
+        label: "My Listings",
+        icon: Package,
+      },
+    );
+  }
+    if (roles?.includes("admin")) {
+    marketplace.push(
+      {
+        id: "approvals",
+        label: "Approvals",
+        icon: Shield,
+      },
+      {
+        id: "moderation",
+        label: "Listing moderation",
+        icon: ClipboardCheck,
+      },
+      {
+        id: "users",
+        label: "Users",
+        icon: Users,
+      },
+    );
   }
   return [
     { ...NAV_GROUPS[0], items: marketplace },
@@ -323,14 +639,17 @@ const FULL: Record<FullView, { title: string; sub: string; points: string[] }> =
       "Invite verified businesses to the exchange",
     ],
   },
-  help: {
+    help: {
     title: "NICE help center",
-    sub: "Guides for bookings, quotes, and cluster onboarding.",
+    sub: "Practical guidance for vendors, customers, and administrators.",
     points: [
-      "How to request equipment hire and track delivery",
-      "Quote comparison and materials sourcing tips",
-      "Keyboard shortcuts for search and navigation",
-      "Contact cluster support for escalations",
+      "Vendors: Complete your business profile and submit your application for approval before listing equipment or materials.",
+      "Vendors: Add accurate listing details, pricing, location, and clear photos. Submitted listings must be approved before appearing on the marketplace.",
+      "Customers: Find available equipment, submit booking requests with start and end dates, and track booking status from My Bookings.",
+      "Customers: Request material quotations by providing the material, quantity, and delivery location. Review supplier responses in My Quotations.",
+      "Administrators: Review vendor applications and business documents. Approve, reject, or request additional information.",
+      "Administrators: Review submitted equipment and material listings and approve or reject them before publication.",
+      "For assistance with an application, booking, quotation, or listing, contact cluster support.",
     ],
   },
 };
@@ -401,14 +720,14 @@ function moveTask(list: Task[], id: string, status: Status, before: string | nul
 
 const STYLE = `
 .fy-root{
-  /* NICE green #188046 — marketplace cluster accent */
+  /* OGUN NICE green #0AA516 — marketplace cluster accent */
   --fy-950:color-mix(in srgb,var(--fy-a) 78%,#000);--fy-800:color-mix(in srgb,var(--fy-a) 90%,#000);
   --fy-700:var(--fy-a);--fy-600:color-mix(in oklab,var(--fy-a) 82%,#fff);
-  --fy-400:color-mix(in oklab,var(--fy-a) 55%,#fff);--fy-100:#EAF2FC;
+  --fy-400:color-mix(in oklab,var(--fy-a) 55%,#fff);--fy-100:color-mix(in srgb,#F8BB86 20%,#fff);
   --background:#ffffff;--muted:#f3f4f6;--card:#ffffff;--card-foreground:#111111;--foreground:#111111;
   --muted-foreground:#737373;--border:rgba(0,0,0,.06);--ring:var(--fy-600);
   --fy-faint:#737373;--fy-hatch:#a8a8a8;--fy-text:var(--fy-700);--fy-mark:var(--fy-700);--fy-strong:var(--fy-800);
-  --fy-line:var(--fy-800);--fy-soft:var(--fy-100);--fy-mark-bg:#EAF2FC;
+  --fy-line:var(--fy-800);--fy-soft:var(--fy-100);--fy-mark-bg:var(--fy-100);
   --fy-amber:#b06d0a;--fy-amber-bg:#fdf3e2;--fy-rose:#c23b3b;--fy-rose-bg:#fdeceb;
   --fy-shadow:0 1px 3px rgba(0,0,0,.02);
   --fy-radius:24px;
@@ -449,16 +768,12 @@ const STYLE = `
 .fy-hatch{background:repeating-linear-gradient(-45deg,var(--fy-hatch) 0 2.4px,transparent 2.4px 8px);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--fy-hatch) 35%,transparent)}
 .fy-sw-hatch{background:repeating-linear-gradient(-45deg,var(--fy-hatch) 0 2px,transparent 2px 5px);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--fy-hatch) 40%,transparent)}
 .fy-stem::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:10px;transform:translateX(-50%);background:var(--fy-hatch)}
-.fy-grid{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));
-  grid-template-areas:"s1 s2" "s3 s4" "an an" "re re" "pr pr" "tm tm" "pg pg" "tr tr"}
-.fy-side{display:contents}
-@media (min-width:768px){.fy-grid{gap:16px;grid-template-areas:"s1 s2" "s3 s4" "an an" "re pr" "tm tm" "pg tr"}}
+.fy-grid{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"s1 s2" "s3 s4" "an an"}
+.fy-side{display:none}
+@media (min-width:768px){.fy-grid{gap:16px}}
 @media (min-width:1280px){
-  .fy-grid{grid-template-columns:repeat(12,minmax(0,1fr));grid-template-areas:
-    "s1 s1 s1 s2 s2 s2 s3 s3 s3 s4 s4 s4" "an an an an an an re re re sd sd sd" "tm tm tm tm tm pg pg pg pg sd sd sd"}
-  .fy-grid{flex:1}
-  .fy-side{display:flex;flex-direction:column;gap:16px;grid-area:sd;min-width:0}
-  .fy-side>.fy-grow{flex:1}
+.fy-grid{grid-template-columns:repeat(12,minmax(0,1fr));grid-template-areas:"s1 s1 s1 s2 s2 s2 s3 s3 s3 s4 s4 s4" "an an an an an an an an an an an an"}
+.fy-grid{flex:1}
 }
 .fy-kanban{display:grid;gap:14px;grid-template-columns:repeat(4,84%);align-items:start;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
 .fy-kanban>*{scroll-snap-align:start}
@@ -952,6 +1267,12 @@ function Gauge({ stats }: { stats: Stats }) {
 
 interface DashProps {
   q: string;
+  pendingVendorCount: number | null;
+  pendingListingsCount: number;
+  openBookingsCount: number;
+  userName: string;
+  userRoles?: RoleName[];
+  userStatus?: "pending" | "approved" | "suspended";
   stats: Stats;
   projects: Project[];
   team: Member[];
@@ -967,7 +1288,7 @@ interface DashProps {
   onGo: (v: View) => void;
   }
 
-function DashboardView({ q, stats, projects, team, today, elapsed, running, meetingFor, openCount, sprintPct, onTracker, onMeeting, onDialog, onGo, }: DashProps) {
+function DashboardView({ q, stats, projects, team, today, elapsed, running, meetingFor, openCount, sprintPct, onTracker, onMeeting, onDialog, onGo, userName, userRoles, userStatus, pendingVendorCount, pendingListingsCount, openBookingsCount }: DashProps) {
   const reduce = useReducedMotion();
   const plist = projects.filter((p) => !q || p.name.toLowerCase().includes(q));
   const tlist = team.filter((m) => !q || `${m.name} ${m.task}`.toLowerCase().includes(q));
@@ -976,33 +1297,106 @@ function DashboardView({ q, stats, projects, team, today, elapsed, running, meet
   const pillTxt = { done: "Completed", prog: "In Progress", pend: "Pending" };
   return (
     <>
-      <ViewHead title="Overview" sub="Equipment rentals, raw materials, and verified vendor bookings across the Ogun innovation cluster." id="fy-h-dashboard">
-        <Magnetic className="fy-primary" onClick={() => onDialog("project")}>
-          <Plus className="h-5 w-5" />
-          New listing
-        </Magnetic>
-        <Magnetic className="fy-ghost" onClick={() => onDialog("member")}>
-          <UserPlus className="h-5 w-5" />
-          Invite vendor
-        </Magnetic>
+        <ViewHead title={`Welcome back, ${userName}`} sub={`${formatUserRoles(userRoles)} · Account: ${formatAccountStatus(userStatus)} · Equipment rentals, raw materials, and vendor bookings across Ogun State.`} id="fy-h-dashboard">
+        {userRoles && isListingVendor(userRoles) ? (
+            <>
+              <Magnetic className="fy-primary" onClick={() => onDialog("equipment")}>
+                <Plus className="h-5 w-5" />
+                New listing
+              </Magnetic>
+              <Magnetic className="fy-ghost" onClick={() => onDialog("material")}>
+                <Plus className="h-5 w-5" />
+                New material
+              </Magnetic>
+              <Magnetic className="fy-ghost hidden" onClick={() => onDialog("member")}>
+                <UserPlus className="h-5 w-5" />
+                Invite vendor
+              </Magnetic>
+            </>
+        ) : null}
       </ViewHead>
+         {userRoles?.some((role) => role === "renter" || role === "buyer") ? (
+              <section className="grid gap-4 sm:grid-cols-2">
+                <div className="rounded-xl border border-[var(--fy-line)] bg-[var(--fy-card)] p-5">
+                  <h2 className="font-semibold text-[var(--fy-ink)]">
+                    Find equipment
+                  </h2>
+                  <p className="mt-2 text-sm text-[var(--fy-muted)]">
+                    Browse equipment available for hire across Ogun State.
+                  </p>
+                  <span className="mt-4 inline-flex rounded-full bg-[var(--fy-soft)] px-3 py-1 text-xs font-medium text-[var(--fy-muted)]">
+                    Coming soon
+                  </span>
+                </div>
 
+                <div className="rounded-xl border border-[var(--fy-line)] bg-[var(--fy-card)] p-5">
+                  <h2 className="font-semibold text-[var(--fy-ink)]">
+                    Find materials
+                  </h2>
+                  <p className="mt-2 text-sm text-[var(--fy-muted)]">
+                    Discover materials and suppliers across Ogun State.
+                  </p>
+                  <span className="mt-4 inline-flex rounded-full bg-[var(--fy-soft)] px-3 py-1 text-xs font-medium text-[var(--fy-muted)]">
+                    Coming soon
+                  </span>
+                </div>
+              </section>
+            ) : null}
+
+    {userRoles?.some((role) => role === "renter" || role === "buyer") &&
+    !userRoles.includes("admin") ? (
       <NicePulseCard
         className="mb-1 lg:hidden"
         openCount={openCount}
         sprintPct={sprintPct}
         onOpenBoard={() => onGo("tasks")}
-      />
+      /> ) : null}
+
+      {userRoles?.includes("admin") ? (
+        <>
+          <p className="text-sm text-muted-foreground">
+            Pending vendor applications are live. Listing and booking counts use sample data until GET /admin/stats is connected.
+          </p>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="rounded-xl border border-[var(--fy-line)] bg-[var(--fy-card)] p-5">
+              <p className="text-sm text-[var(--fy-muted)]">Pending vendor applications</p>
+              <p className="mt-3 text-3xl font-semibold text-[var(--fy-ink)]">
+                {pendingVendorCount === null ? "—" : pendingVendorCount}
+              </p>
+              <p className="mt-2 text-xs text-[var(--fy-muted)]">
+                {pendingVendorCount === null ? "Loading or unavailable" : "Awaiting admin review"}
+              </p>
+            </div>
+            <div className="rounded-xl border border-[var(--fy-line)] bg-[var(--fy-card)] p-5">
+              <p className="text-sm text-[var(--fy-muted)]">Pending listings (sample)</p>
+              <p className="mt-3 text-3xl font-semibold text-[var(--fy-ink)]">{pendingListingsCount}</p>
+              <p className="mt-2 text-xs text-[var(--fy-muted)]">Awaiting moderation</p>
+            </div>
+            <div className="rounded-xl border border-[var(--fy-line)] bg-[var(--fy-card)] p-5">
+              <p className="text-sm text-[var(--fy-muted)]">Open bookings (sample)</p>
+              <p className="mt-3 text-3xl font-semibold text-[var(--fy-ink)]">{openBookingsCount}</p>
+              <p className="mt-2 text-xs text-[var(--fy-muted)]">Pending or accepted sample bookings</p>
+            </div>
+          </div>
+        </>
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          Sample data — these figures are illustrative and are not connected to live marketplace statistics yet.
+        </p>
+      )}
 
       <div className="fy-grid">
-        <StatCard area="s1" hero title="Active vendors" value={stats.total} trend={5} note="Verified on marketplace" onOpen={() => onGo("tasks")} />
-        <StatCard area="s2" title="Completed hires" value={stats.ended} trend={2} note="Closed bookings this month" onOpen={() => onGo("tasks")} />
-        <StatCard area="s3" title="Live bookings" value={stats.running} trend={1} note="In progress on site" onOpen={() => onGo("tasks")} />
-        <StatCard area="s4" title="Quote queue" value={stats.pending} note="Awaiting vendor response" onOpen={() => onGo("team")} />
-
+        {!userRoles?.includes("admin") ? (
+          <>
+            <StatCard area="s1" hero title="Active vendors" value={stats.total} note="Verified on marketplace" onOpen={() => onGo("tasks")} />
+            <StatCard area="s2" title="Completed hires" value={stats.ended} note="Closed bookings this month" onOpen={() => onGo("tasks")} />
+            <StatCard area="s3" title="Live bookings" value={stats.running} note="In progress on site" onOpen={() => onGo("tasks")} />
+            <StatCard area="s4" title="Quote queue" value={stats.pending} note="Awaiting vendor response" onOpen={() => onGo("team")} />
+          </>
+        ) : null}
         <BarsCard />
 
-        <Card area="re" className="flex flex-col" label="Reminders">
+          <Card area="re" className="hidden" label="Reminders">
           <CardTitle>Reminders</CardTitle>
           <p className="mt-5 text-[21px] font-semibold leading-[1.15] tracking-[-0.025em] text-[var(--fy-text)] xl:text-[22px]">Equipment inspection — excavator</p>
           <p className="mb-5 mt-2 text-[14px] text-muted-foreground">
@@ -1031,7 +1425,7 @@ function DashboardView({ q, stats, projects, team, today, elapsed, running, meet
         </Card>
 
         <div className="fy-side">
-          <Card area="pr" className="fy-grow flex flex-col" label="Marketplace projects">
+          <Card area="pr" className="hidden" label="Marketplace projects">
             <div className="flex items-center justify-between gap-3">
               <CardTitle>Marketplace projects</CardTitle>
               <Chip icon={Plus} onClick={() => onDialog("project")}>
@@ -1065,7 +1459,7 @@ function DashboardView({ q, stats, projects, team, today, elapsed, running, meet
             {plist.length === 0 ? <p className="mt-3 text-[13.5px] text-[var(--fy-faint)]">No projects match your search.</p> : null}
           </Card>
 
-          <motion.section variants={cardV} style={{ gridArea: "tr" }} aria-label="Site hours tracker" className="fy-swirl hidden min-h-[200px] flex-col rounded-[24px] border border-black/[0.04] p-[18px] shadow-[0_1px_3px_rgba(0,0,0,0.02),var(--fy-shadow)] xl:flex sm:p-6">
+          <motion.section variants={cardV} style={{ gridArea: "tr" }} aria-label="Site hours tracker" className="fy-swirl hidden min-h-[200px] flex-col rounded-[24px] border border-black/[0.04] p-[18px] shadow-[0_1px_3px_rgba(0,0,0,0.02),var(--fy-shadow)] sm:p-6">
             <h2 className="text-[18px] font-medium tracking-[-0.02em]">Site hours tracker</h2>
             <p role="timer" aria-label={`Tracked time ${hms(elapsed)}`} className="mt-auto flex justify-center pt-3 text-center text-[40px] font-semibold tracking-[-0.02em] xl:text-[42px]">
               <span aria-hidden="true" className="flex">
@@ -1106,12 +1500,14 @@ function DashboardView({ q, stats, projects, team, today, elapsed, running, meet
           </motion.section>
         </div>
 
-        <Card area="tm" label="Vendor squad">
+        <Card area="tm" className="hidden" label="Vendors">
           <div className="flex items-center justify-between gap-3">
-            <CardTitle>Vendor squad</CardTitle>
-            <Chip icon={Plus} onClick={() => onDialog("member")}>
-              Invite vendor
-            </Chip>
+            <CardTitle>Vendors</CardTitle>
+            <div className="hidden">
+              <Chip icon={Plus} onClick={() => onDialog("member")}>
+                Invite vendor
+              </Chip>
+            </div>
           </div>
           <ul className="mt-4 grid gap-3">
             <AnimatePresence initial={false}>
@@ -1134,7 +1530,7 @@ function DashboardView({ q, stats, projects, team, today, elapsed, running, meet
           {tlist.length === 0 ? <p className="mt-3 text-[13.5px] text-[var(--fy-faint)]">No vendors match your search.</p> : null}
         </Card>
 
-        <Card area="pg" className="flex flex-col" label="Booking pipeline">
+        <Card area="pg" className="hidden" label="Booking pipeline">
           <CardTitle>Booking pipeline</CardTitle>
           <Gauge stats={stats} />
           <ul className="mt-5 flex flex-wrap justify-center gap-x-4 gap-y-2 text-[13px] text-muted-foreground">
@@ -1156,14 +1552,566 @@ function DashboardView({ q, stats, projects, team, today, elapsed, running, meet
             </li>
           </ul>
         </Card>
-      </div>
-
+        </div>
     </>
   );
 }
 
-/* ---------------------------------------------------------------- tasks view */
+/* ---------------------------------------------------------------- my listings view */
 
+function MyListingsView({ q, listings, onEdit }: { q: string; listings: Listing[]; onEdit: (listing: Listing) => void }) {
+  const filteredListings = listings.filter((listing) =>
+    `${listing.title} ${listing.type} ${listing.category ?? ""} ${listing.location ?? ""} ${listing.status}`
+      .toLowerCase()
+      .includes(q.toLowerCase()),
+  );
+  const statusStyles: Record<string, string> = {
+    Approved: "bg-green-500/10 text-green-700",
+    Pending: "bg-amber-500/10 text-amber-700",
+    Rejected: "bg-red-500/10 text-red-700",
+  };
+
+  return (
+    <>
+      <ViewHead
+        title="My Listings"
+        sub="View and track your equipment and material listings."
+        id="my-listings-title"
+      />
+
+      <Card>
+        <div className="mb-5">
+          <CardTitle>All listings</CardTitle>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Sample listings — illustrative data only, not connected to live listings yet.
+          </p>
+        </div>
+
+        <div className="grid gap-3">
+          {filteredListings.map((listing) => (
+            <article
+              key={listing.id}
+              className="flex min-w-0 flex-col gap-3 rounded-xl border border-border p-4 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div className="min-w-0">
+                <h3 className="break-words text-sm font-semibold">
+                  {listing.title}
+                </h3>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {listing.type}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className={`w-fit flex-none rounded-full px-3 py-1 text-xs font-semibold ${statusStyles[listing.status]}`}
+                >
+                  {listing.status}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onEdit(listing)}
+                  className="rounded-lg border border-[#0AA516] px-3 py-1.5 text-xs font-semibold text-[#0AA516] hover:bg-[#0AA516]/10"
+                >
+                  {listing.status === "Rejected" ? "Edit & resubmit" : "Edit"}
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+      </Card>
+    </>
+  );
+}
+/* ---------------------------------------------------------------- admin listing moderation */
+
+function AdminListingModerationView({
+  q,
+  listings,
+  onStatusChange,
+}: {
+  q: string;
+  listings: Listing[];
+  onStatusChange: (id: string, status: "Approved" | "Rejected") => void;
+}) {
+  const pendingListings = listings.filter(
+    (listing) =>
+      listing.status === "Pending" &&
+      `${listing.title} ${listing.type} ${listing.category ?? ""} ${listing.location ?? ""}`
+        .toLowerCase()
+        .includes(q),
+  );
+
+  return (
+    <>
+      <ViewHead
+        title="Listing moderation"
+        sub="Review equipment and material listings submitted by vendors."
+        id="admin-listing-moderation-title"
+      />
+
+      <Card>
+        <div className="mb-5">
+          <CardTitle>Pending listings ({pendingListings.length})</CardTitle>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Sample listings — illustrative data only, not connected to the listing API yet.
+          </p>
+        </div>
+
+        {pendingListings.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
+            No pending listings to review.
+          </p>
+        ) : (
+          <div className="grid gap-3">
+            {pendingListings.map((listing) => (
+              <article
+                key={listing.id}
+                className="flex min-w-0 flex-col gap-4 rounded-xl border border-border p-4 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="min-w-0">
+                  <h3 className="break-words text-sm font-semibold">
+                    {listing.title}
+                  </h3>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {listing.type}
+                    {listing.category ? ` · ${listing.category}` : ""}
+                  </p>
+                  {listing.location ? (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Location: {listing.location}
+                    </p>
+                  ) : null}
+                  {listing.type === "Equipment" && listing.pricePerDay ? (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Price per day: ₦{listing.pricePerDay.toLocaleString()}
+                    </p>
+                  ) : null}
+                  {listing.type === "Material" && listing.price ? (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Price per unit: ₦{listing.price.toLocaleString()}
+                    </p>
+                  ) : null}
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onStatusChange(listing.id, "Rejected")}
+                    className="rounded-lg border border-red-500 px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-500/10"
+                  >
+                    Reject
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onStatusChange(listing.id, "Approved")}
+                    className="rounded-lg bg-[#0AA516] px-3 py-2 text-xs font-semibold text-white hover:bg-[#087F11]"
+                  >
+                    Approve
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </Card>
+    </>
+  );
+}
+/* ---------------------------------------------------------------- admin users view */
+
+type AdminUserStatus = "Approved" | "Pending" | "Suspended";
+
+interface AdminUser {
+  id: string;
+  name: string;
+  email: string;
+  status: AdminUserStatus;
+  roles: string[];
+}
+
+// TODO: API B10 — replace sample users with GET /admin/users?status=pending and support pagination.
+const SAMPLE_ADMIN_USERS: AdminUser[] = [
+  {
+    id: "user-1",
+    name: "Adebayo Olumide",
+    email: "adebayo@example.com",
+    status: "Approved",
+    roles: ["Vendor"],
+  },
+  {
+    id: "user-2",
+    name: "Funmi Adeola",
+    email: "funmi@example.com",
+    status: "Pending",
+    roles: ["Customer"],
+  },
+  {
+    id: "user-3",
+    name: "Tunde Bakare",
+    email: "tunde@example.com",
+    status: "Approved",
+    roles: ["Vendor", "Customer"],
+  },
+  {
+    id: "user-4",
+    name: "Chioma Adekunle",
+    email: "chioma@example.com",
+    status: "Approved",
+    roles: ["Admin"],
+  },
+  {
+    id: "user-5",
+    name: "Bisi Ogunleye",
+    email: "bisi@example.com",
+    status: "Suspended",
+    roles: ["Customer"],
+  },
+];
+
+function AdminUsersView({ q }: { q: string }) {
+  const users = SAMPLE_ADMIN_USERS.filter((user) =>
+    `${user.name} ${user.email} ${user.status} ${user.roles.join(" ")}`
+      .toLowerCase()
+      .includes(q.toLowerCase()),
+  );
+
+  return (
+    <>
+      <ViewHead
+        title="Users"
+        sub="View registered NICE users, their account status and roles."
+        id="admin-users-title"
+      />
+
+      <Card className="mt-5">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <CardTitle>All users</CardTitle>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Read-only sample data until the admin users API is available.
+            </p>
+          </div>
+          <span className="rounded-full bg-[#0AA516]/10 px-3 py-1 text-xs font-semibold text-[#0AA516]">
+            {users.length} users
+          </span>
+        </div>
+
+        {users.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+            No users match your search.
+          </p>
+        ) : (
+          <div className="grid gap-3">
+            {users.map((user) => (
+              <article
+                key={user.id}
+                className="flex min-w-0 flex-col gap-3 rounded-xl border border-border p-4 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="min-w-0">
+                  <h3 className="break-words text-sm font-semibold">
+                    {user.name}
+                  </h3>
+                  <p className="mt-1 break-all text-sm text-muted-foreground">
+                    {user.email}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                      user.status === "Approved"
+                        ? "bg-green-500/10 text-green-700"
+                        : user.status === "Pending"
+                          ? "bg-amber-500/10 text-amber-700"
+                          : "bg-red-500/10 text-red-700"
+                    }`}
+                  >
+                    {user.status}
+                  </span>
+                  {user.roles.map((role) => (
+                    <span
+                      key={role}
+                      className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground"
+                    >
+                      {role}
+                    </span>
+                  ))}
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </Card>
+    </>
+  );
+}
+
+/* ---------------------------------------------------------------- incoming bookings view */
+
+function IncomingBookingsView({
+  q,
+  bookings,
+  onStatusChange,
+}: {
+  q: string;
+  bookings: IncomingBooking[];
+  onStatusChange: (id: string, status: IncomingBookingStatus) => void;
+}) {
+  const columns: IncomingBookingStatus[] = ["Pending", "Accepted", "Rejected"];
+
+  const filteredBookings = bookings.filter((booking) =>
+    [
+      booking.customerName,
+      booking.listingTitle,
+      booking.listingType,
+      booking.location,
+    ]
+      .join(" ")
+      .toLowerCase()
+      .includes(q.trim().toLowerCase()),
+  );
+
+  const statusStyles: Record<IncomingBookingStatus, string> = {
+    Pending: "bg-amber-500/10 text-amber-700",
+    Accepted: "bg-green-500/10 text-green-700",
+    Rejected: "bg-red-500/10 text-red-700",
+  };
+
+  return (
+    <>
+      <ViewHead
+        title="Incoming bookings"
+        sub="Review and manage booking requests for your listings."
+        id="fy-h-incoming"
+      ></ViewHead>
+
+      <p className="mb-4 text-sm text-muted-foreground">
+        Sample bookings — illustrative data only, not connected to the booking API yet.
+      </p>
+
+      <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-3">
+        {columns.map((status) => {
+          const items = filteredBookings.filter(
+            (booking) => booking.status === status,
+          );
+
+          return (
+            <section key={status} className="min-w-0 rounded-xl border border-border p-3">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold">{status}</h2>
+                <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusStyles[status]}`}>
+                  {items.length}
+                </span>
+              </div>
+
+              <div className="grid gap-3">
+                {items.length === 0 ? (
+                  <p className="rounded-lg bg-muted/40 p-4 text-center text-sm text-muted-foreground">
+                    No {status.toLowerCase()} bookings.
+                  </p>
+                ) : (
+                  items.map((booking) => (
+                    <article
+                      key={booking.id}
+                      className="min-w-0 rounded-lg border border-border p-3"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs text-muted-foreground">
+                          {booking.listingType}
+                        </span>
+                        <span className={`rounded-full px-2 py-1 text-xs font-semibold ${statusStyles[status]}`}>
+                          {status}
+                        </span>
+                      </div>
+
+                      <h3 className="mt-2 break-words text-sm font-semibold">
+                        {booking.listingTitle}
+                      </h3>
+
+                      <dl className="mt-3 grid gap-2 text-sm">
+                        <div>
+                          <dt className="text-xs text-muted-foreground">Customer</dt>
+                          <dd className="break-words">{booking.customerName}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-xs text-muted-foreground">Dates</dt>
+                          <dd>{booking.dates}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-xs text-muted-foreground">Location</dt>
+                          <dd>{booking.location}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-xs text-muted-foreground">Message</dt>
+                          <dd className="break-words">{booking.message}</dd>
+                        </div>
+                      </dl>
+
+                      {status === "Pending" && (
+                        <div className="mt-4 flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={() => onStatusChange(booking.id, "Accepted")}
+                            className="rounded-lg bg-[#0AA516] px-3 py-2 text-xs font-semibold text-white hover:bg-[#087f11]"
+                          >
+                            Accept
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onStatusChange(booking.id, "Rejected")}
+                            className="rounded-lg border border-red-500/40 px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-500/10"
+                          >
+                            Reject
+                          </button>
+                        </div>
+                      )}
+                    </article>
+                  ))
+                )}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+
+      {filteredBookings.length === 0 && (
+        <p className="mt-4 text-center text-sm text-muted-foreground">
+          No bookings match your search.
+        </p>
+      )}
+    </>
+  );
+}
+
+function IncomingQuotesView({
+  q,
+  quotes,
+  onReply,
+}: {
+  q: string;
+  quotes: IncomingQuote[];
+  onReply: (id: string, reply: string) => void;
+}) {
+  const [replies, setReplies] = useState<Record<string, string>>({});
+
+  const filteredQuotes = quotes.filter((quote) =>
+    [
+      quote.buyerName,
+      quote.material,
+      quote.quantity,
+      quote.deliveryLocation,
+      quote.message,
+      quote.status,
+    ]
+      .join(" ")
+      .toLowerCase()
+      .includes(q.toLowerCase()),
+  );
+
+  return (
+    <>
+      <ViewHead
+        title="Incoming quotes"
+        sub="Review material requests and send quotations to buyers."
+        id="fy-h-incoming-quotes"
+      />
+
+      <p className="mb-4 text-xs text-muted-foreground">
+        Sample requests — live quote requests will be connected through the API.
+      </p>
+
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {filteredQuotes.map((quote) => (
+          <Card key={quote.id} className="min-w-0">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="break-words font-semibold">{quote.material}</h3>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Buyer: {quote.buyerName}
+                </p>
+              </div>
+              <span
+                className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${
+                  quote.status === "Replied"
+                    ? "bg-[#0AA516]/10 text-[#0AA516]"
+                    : "bg-[#F8BB86]/20 text-[#9a5b1d]"
+                }`}
+              >
+                {quote.status}
+              </span>
+            </div>
+
+            <dl className="mt-4 grid gap-3 text-sm">
+              <div>
+                <dt className="text-xs text-muted-foreground">Quantity</dt>
+                <dd>{quote.quantity}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Delivery location</dt>
+                <dd>{quote.deliveryLocation}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted-foreground">Buyer message</dt>
+                <dd className="break-words">{quote.message}</dd>
+              </div>
+            </dl>
+
+            {quote.status === "Replied" ? (
+              <div className="mt-4 rounded-xl bg-[var(--fy-soft)] p-3">
+                <p className="text-xs font-semibold">Your reply</p>
+                <p className="mt-1 break-words text-sm">
+                  {quote.reply}
+                </p>
+              </div>
+            ) : (
+              <div className="mt-4">
+                <label
+                  htmlFor={`quote-reply-${quote.id}`}
+                  className="mb-2 block text-xs font-semibold"
+                >
+                  Reply to buyer
+                </label>
+                <textarea
+                  id={`quote-reply-${quote.id}`}
+                  value={replies[quote.id] ?? ""}
+                  onChange={(event) =>
+                    setReplies((current) => ({
+                      ...current,
+                      [quote.id]: event.target.value,
+                    }))
+                  }
+                  rows={3}
+                  placeholder="Enter your quotation or response..."
+                  className="fy-focus w-full resize-y rounded-xl border border-[var(--border)] bg-card p-3 text-sm"
+                />
+                <button
+                  type="button"
+                  disabled={!replies[quote.id]?.trim()}
+                  onClick={() => {
+                    const reply = replies[quote.id]?.trim();
+                    if (!reply) return;
+                    onReply(quote.id, reply);
+                  }}
+                  className="mt-3 rounded-lg bg-[#0AA516] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#087f11] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Send reply
+                </button>
+              </div>
+            )}
+          </Card>
+        ))}
+      </div>
+
+      {filteredQuotes.length === 0 && (
+        <p className="mt-4 text-center text-sm text-muted-foreground">
+          No quotes match your search.
+        </p>
+      )}
+    </>
+  );
+}
+/* ---------------------------------------------------------------- tasks view */
 function TaskBody({ t, people, today, menu }: { t: Task; people: Person[]; today: Date; menu?: ReactNode }) {
   const due = dueLabel(t, today);
   return (
@@ -1341,6 +2289,342 @@ interface DragState {
   active: boolean;
   from: Status;
   key: string;
+}
+
+function CustomerBookingsView({
+  q,
+  bookings,
+  onRequest,
+}: {
+  q: string;
+  bookings: CustomerBooking[];
+  onRequest: () => void;
+}) {
+  const statuses: CustomerBookingStatus[] = [
+    "Pending",
+    "Accepted",
+    "Confirmed",
+    "Completed",
+  ];
+
+  const filtered = bookings.filter((booking) =>
+    `${booking.equipmentTitle} ${booking.location} ${booking.status}`
+      .toLowerCase()
+      .includes(q.toLowerCase()),
+  );
+
+  const statusStyles: Record<CustomerBookingStatus, string> = {
+    Pending: "bg-amber-100 text-amber-800",
+    Accepted: "bg-blue-100 text-blue-800",
+    Confirmed: "bg-green-100 text-green-800",
+    Completed: "bg-gray-100 text-gray-700",
+  };
+
+  return (
+    <div className="space-y-5">
+      <ViewHead
+        id="customer-bookings"
+        title="My bookings"
+        sub="Track equipment hire requests you have made."
+      />
+      <button
+        type="button"
+        onClick={onRequest}
+        className="rounded-xl bg-[#0AA516] px-4 py-3 text-sm font-semibold text-white hover:bg-[#088f12]"
+      >
+        Request equipment booking
+      </button>
+
+      <div className="rounded-xl border border-[var(--fy-line)] bg-[var(--fy-soft)] px-4 py-3 text-sm text-[var(--fy-muted)]">
+        Sample data — these bookings are examples and are not live requests.
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {statuses.map((status) => (
+          <div
+            key={status}
+            className="rounded-xl border border-[var(--fy-line)] bg-[var(--fy-card)] p-3"
+          >
+            <p className="text-xs text-[var(--fy-muted)]">{status}</p>
+            <p className="mt-1 text-2xl font-semibold text-[var(--fy-ink)]">
+              {bookings.filter((booking) => booking.status === status).length}
+            </p>
+          </div>
+        ))}
+      </div>
+
+      {filtered.length === 0 ? (
+        <div className="rounded-xl border border-[var(--fy-line)] bg-[var(--fy-card)] p-8 text-center">
+          <p className="font-medium text-[var(--fy-ink)]">
+            No bookings found
+          </p>
+          <p className="mt-1 text-sm text-[var(--fy-muted)]">
+            Your equipment hire requests will appear here.
+          </p>
+        </div>
+      ) : (
+        <div className="grid gap-3">
+          {filtered.map((booking) => (
+            <article
+              key={booking.id}
+              className="rounded-xl border border-[var(--fy-line)] bg-[var(--fy-card)] p-4"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h3 className="font-semibold text-[var(--fy-ink)]">
+                    {booking.equipmentTitle}
+                  </h3>
+                  <p className="mt-1 text-sm text-[var(--fy-muted)]">
+                    {booking.location}
+                  </p>
+                </div>
+
+                <span
+                  className={`rounded-full px-3 py-1 text-xs font-medium ${statusStyles[booking.status]}`}
+                >
+                  {booking.status}
+                </span>
+              </div>
+
+              <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
+                <div>
+                  <p className="text-xs text-[var(--fy-muted)]">Start date</p>
+                  <p className="mt-1 text-[var(--fy-ink)]">
+                    {booking.startDate}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-[var(--fy-muted)]">End date</p>
+                  <p className="mt-1 text-[var(--fy-ink)]">
+                    {booking.endDate}
+                  </p>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+function CustomerQuotationsView({
+  q,
+  quotations,
+  onRequest,
+}: {
+  q: string;
+  quotations: CustomerQuotation[];
+  onRequest: () => void;
+}) {
+  const statuses: CustomerQuotationStatus[] = [
+    "Sent",
+    "Quoted",
+    "Accepted",
+  ];
+
+  const filtered = quotations.filter((quotation) =>
+    `${quotation.materialTitle} ${quotation.deliveryLocation} ${quotation.status}`
+      .toLowerCase()
+      .includes(q.toLowerCase()),
+  );
+
+  const statusStyles: Record<CustomerQuotationStatus, string> = {
+    Sent: "bg-amber-100 text-amber-800",
+    Quoted: "bg-blue-100 text-blue-800",
+    Accepted: "bg-green-100 text-green-800",
+  };
+
+  return (
+    <div className="space-y-5">
+      <ViewHead
+        id="customer-quotations"
+        title="My quotations"
+        sub="Track quotation requests you have sent for materials."
+      />
+      <button
+        type="button"
+        onClick={onRequest}
+        className="rounded-xl bg-[#0AA516] px-4 py-3 text-sm font-semibold text-white hover:bg-[#088f12]"
+      >
+        Request material quote
+      </button>
+
+      <div className="rounded-xl border border-[var(--fy-line)] bg-[var(--fy-soft)] px-4 py-3 text-sm text-[var(--fy-muted)]">
+        Sample data — these quotations are examples and are not live requests.
+      </div>
+
+      <div className="grid grid-cols-3 gap-3">
+        {statuses.map((status) => (
+          <div
+            key={status}
+            className="rounded-xl border border-[var(--fy-line)] bg-[var(--fy-card)] p-3"
+          >
+            <p className="text-xs text-[var(--fy-muted)]">{status}</p>
+            <p className="mt-1 text-2xl font-semibold text-[var(--fy-ink)]">
+              {quotations.filter((quotation) => quotation.status === status).length}
+            </p>
+          </div>
+        ))}
+      </div>
+
+      {filtered.length === 0 ? (
+        <div className="rounded-xl border border-[var(--fy-line)] bg-[var(--fy-card)] p-8 text-center">
+          <p className="font-medium text-[var(--fy-ink)]">
+            No quotations found
+          </p>
+          <p className="mt-1 text-sm text-[var(--fy-muted)]">
+            Your material quotation requests will appear here.
+          </p>
+        </div>
+      ) : (
+        <div className="grid gap-3">
+          {filtered.map((quotation) => (
+            <article
+              key={quotation.id}
+              className="rounded-xl border border-[var(--fy-line)] bg-[var(--fy-card)] p-4"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h3 className="font-semibold text-[var(--fy-ink)]">
+                    {quotation.materialTitle}
+                  </h3>
+                  <p className="mt-1 text-sm text-[var(--fy-muted)]">
+                    {quotation.quantity} {quotation.unit}
+                  </p>
+                </div>
+
+                <span
+                  className={`rounded-full px-3 py-1 text-xs font-medium ${statusStyles[quotation.status]}`}
+                >
+                  {quotation.status}
+                </span>
+              </div>
+
+              <div className="mt-4 text-sm">
+                <p className="text-xs text-[var(--fy-muted)]">
+                  Delivery location
+                </p>
+                <p className="mt-1 text-[var(--fy-ink)]">
+                  {quotation.deliveryLocation}
+                </p>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+function CustomerOrdersView({
+  q,
+  orders,
+}: {
+  q: string;
+  orders: CustomerOrder[];
+}) {
+  const statuses: CustomerOrderStatus[] = [
+    "Created",
+    "Confirmed",
+    "Dispatched",
+    "Delivered",
+  ];
+
+  const filtered = orders.filter((order) =>
+    `${order.orderNumber} ${order.itemTitle} ${order.itemType} ${order.deliveryLocation} ${order.status}`
+      .toLowerCase()
+      .includes(q.toLowerCase()),
+  );
+
+  const statusStyles: Record<CustomerOrderStatus, string> = {
+    Created: "bg-amber-100 text-amber-800",
+    Confirmed: "bg-blue-100 text-blue-800",
+    Dispatched: "bg-purple-100 text-purple-800",
+    Delivered: "bg-green-100 text-green-800",
+  };
+
+  return (
+    <div className="space-y-5">
+      <ViewHead
+        id="customer-orders"
+        title="My orders"
+        sub="Track your material and equipment orders from creation to delivery."
+      />
+
+      <div className="rounded-xl border border-[var(--fy-line)] bg-[var(--fy-soft)] px-4 py-3 text-sm text-[var(--fy-muted)]">
+        Sample data — these orders are examples and are not live transactions.
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+        {statuses.map((status) => (
+          <div
+            key={status}
+            className="rounded-xl border border-[var(--fy-line)] bg-[var(--fy-card)] p-3"
+          >
+            <p className="text-xs text-[var(--fy-muted)]">{status}</p>
+            <p className="mt-1 text-2xl font-semibold text-[var(--fy-ink)]">
+              {orders.filter((order) => order.status === status).length}
+            </p>
+          </div>
+        ))}
+      </div>
+
+      {filtered.length === 0 ? (
+        <div className="rounded-xl border border-[var(--fy-line)] bg-[var(--fy-card)] p-8 text-center">
+          <p className="font-medium text-[var(--fy-ink)]">
+            No orders found
+          </p>
+          <p className="mt-1 text-sm text-[var(--fy-muted)]">
+            Your orders will appear here when available.
+          </p>
+        </div>
+      ) : (
+        <div className="grid gap-3">
+          {filtered.map((order) => (
+            <article
+              key={order.id}
+              className="rounded-xl border border-[var(--fy-line)] bg-[var(--fy-card)] p-4"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h3 className="font-semibold text-[var(--fy-ink)]">
+                    {order.itemTitle}
+                  </h3>
+                  <p className="mt-1 text-sm text-[var(--fy-muted)]">
+                    {order.orderNumber} · {order.itemType} · {order.quantity}
+                  </p>
+                </div>
+
+                <span
+                  className={`rounded-full px-3 py-1 text-xs font-medium ${statusStyles[order.status]}`}
+                >
+                  {order.status}
+                </span>
+              </div>
+
+              <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+                <div>
+                  <p className="text-xs text-[var(--fy-muted)]">
+                    Delivery location
+                  </p>
+                  <p className="mt-1 text-[var(--fy-ink)]">
+                    {order.deliveryLocation}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-[var(--fy-muted)]">
+                    Order date
+                  </p>
+                  <p className="mt-1 text-[var(--fy-ink)]">
+                    {order.createdAt}
+                  </p>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
 
 function TasksView({
@@ -1859,14 +3143,24 @@ function CalendarView({ q, people, today, weekStart }: { q: string; people: Pers
 interface Field {
   name: string;
   label: string;
-  type: "text" | "date" | "select";
+  type: "text" | "date" | "select" | "number" | "textarea";
   value: string;
   options?: string[];
   min?: string;
+  required?: boolean;
+  maxLength?: number;
+  step?: string;
 }
 
-function Dialog({ title, fields, submit, onClose, onSubmit }: { title: string; fields: Field[]; submit: string; onClose: () => void; onSubmit: (v: Record<string, string>) => void }) {
-  const [vals, setVals] = useState<Record<string, string>>(() => Object.fromEntries(fields.map((f) => [f.name, f.value])));
+function Dialog({ title, fields, submit, onClose, onSubmit, showPhotoUpload = false, initialValues }: { title: string; fields: Field[]; submit: string; onClose: () => void; onSubmit: (v: Record<string, string>, photos: File[]) => void; showPhotoUpload?: boolean; initialValues?: Record<string, string> }) {
+  const [vals, setVals] = useState<Record<string, string>>(() => Object.fromEntries(fields.map((f) => [f.name, initialValues?.[f.name] ?? f.value])));
+  const [photos, setPhotos] = useState<{ file: File; url: string }[]>([]);
+  const photoUrlsRef = useRef<string[]>([]);
+  useEffect(() => {
+    return () => {
+      photoUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, []);
   const boxRef = useRef<HTMLFormElement | null>(null);
   const id = useId();
   useEffect(() => {
@@ -1895,10 +3189,17 @@ function Dialog({ title, fields, submit, onClose, onSubmit }: { title: string; f
   }, [onClose]);
   const send = (e: FormEvent) => {
     e.preventDefault();
-    if (!vals[fields[0].name]?.trim()) return;
-    onSubmit(vals);
+    const hasMissingRequiredField = fields.some((field) => {
+      const isRequired =
+        field.required ?? (field.type === "date" || field === fields[0]);
+
+      return isRequired && !vals[field.name]?.trim();
+    });
+
+    if (hasMissingRequiredField) return;
+    onSubmit(vals, photos.map((photo) => photo.file));
   };
-  const inputCls = "field-input min-h-12 text-[15px]";
+  const inputCls ="w-full min-h-12 rounded-xl border border-[#d1d5db] bg-white px-3 py-3 text-[15px] text-[#111] outline-none focus:border-[#0AA516] focus:ring-2 focus:ring-[#0AA516]/20";
 
   const overlay = (
     <motion.div
@@ -1926,7 +3227,7 @@ function Dialog({ title, fields, submit, onClose, onSubmit }: { title: string; f
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: 10, scale: 0.98, transition: { duration: 0.16 } }}
         transition={{ duration: 0.32, ease: E_OUT }}
-        className="relative z-[1] grid w-full max-w-[420px] gap-4 rounded-[24px] border border-black/[0.08] bg-white p-6 text-[#111] shadow-[0_28px_72px_-16px_rgba(0,0,0,0.45)]"
+        className="relative z-[1] grid max-h-[90vh] w-full max-w-[420px] gap-4 overflow-y-auto rounded-[24px] border border-black/[0.08] bg-white p-6 text-[#111] shadow-[0_28px_72px_-16px_rgba(0,0,0,0.45)]"
       >
         <div className="flex items-center justify-between">
           <h2 id={`${id}-t`} className="text-[22px] font-semibold tracking-[-0.03em]">
@@ -1942,34 +3243,108 @@ function Dialog({ title, fields, submit, onClose, onSubmit }: { title: string; f
           </button>
         </div>
         {fields.map((f) => (
-          <label key={f.name} className="grid gap-1.5 text-[13.5px] font-medium text-[#555]">
+         <label key={f.name} className="grid gap-1.5 text-[13.5px] font-medium text-[#555]">
             {f.label}
             {f.type === "select" ? (
-              <select value={vals[f.name]} onChange={(e) => setVals((v) => ({ ...v, [f.name]: e.target.value }))} className={inputCls}>
-                {f.options?.map((o) => (
-                  <option key={o} value={o}>
-                    {o}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <input
-                type={f.type}
-                required={f.type === "date" || f === fields[0]}
-                min={f.min}
-                maxLength={60}
+              <select
                 value={vals[f.name]}
-                onChange={(e) => setVals((v) => ({ ...v, [f.name]: e.target.value }))}
+                required={f.required ?? f === fields[0]}
+                onChange={(e) =>
+                  setVals((v) => ({ ...v, [f.name]: e.target.value }))
+                }
                 className={inputCls}
-              />
-            )}
+              >
+              {f.options?.map((o) => (
+                <option key={o} value={o}>
+                   {o}
+                </option>
+              ))}
+              </select>
+            ) : f.type === "textarea" ? (
+              <textarea
+                value={vals[f.name]}
+                required={f.required ?? f === fields[0]}
+                maxLength={f.maxLength ?? 1000}
+                rows={4}
+                onChange={(e) =>
+                  setVals((v) => ({ ...v, [f.name]: e.target.value }))
+                }
+                className={`${inputCls} min-h-24 resize-y`}
+                />
+              ) : (
+            <input
+              type={f.type}
+              required={f.required ?? (f.type === "date" || f === fields[0])}
+              min={f.min}
+              step={f.step}
+              maxLength={f.maxLength ?? 60}
+              value={vals[f.name]}
+              onChange={(e) =>
+                setVals((v) => ({ ...v, [f.name]: e.target.value }))
+              }
+              className={inputCls}
+            />
+          )}
           </label>
-        ))}
+                ))}
+        {showPhotoUpload ? (
+          <section className="grid gap-3">
+            <label className="grid gap-1.5 text-[13.5px] font-medium text-[#555]">
+              Listing photos
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={(e) => {
+                  const selected = Array.from(e.currentTarget.files ?? [])
+                    .filter((file) => file.type.startsWith("image/"))
+                    .map((file) => {
+                      const url = URL.createObjectURL(file);
+                      photoUrlsRef.current.push(url);
+                      return { file, url };
+                    });
+                  setPhotos((current) => [...current, ...selected]);
+                  e.currentTarget.value = "";
+                }}
+                className="w-full text-sm"
+              />
+            </label>
+            <p className="text-xs text-[#777]">
+              You can preview and remove photos here. Actual upload will be connected when the listing API is ready.
+            </p>
+            {photos.length > 0 ? (
+              <div className="grid grid-cols-2 gap-3">
+                {photos.map((photo, index) => (
+                  <div key={`${photo.file.name}-${index}`} className="grid gap-1.5">
+                    <img
+                      src={photo.url}
+                      alt={photo.file.name}
+                      className="h-28 w-full rounded-xl object-cover"
+                    />
+                    <p className="truncate text-xs text-[#555]">{photo.file.name}</p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        URL.revokeObjectURL(photo.url);
+                        setPhotos((current) => current.filter((_, i) => i !== index));
+                      }}
+                      className="fy-ghost fy-focus rounded-full px-3 py-1.5 text-xs"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-[#888]">No photos selected yet.</p>
+            )}
+          </section>
+        ) : null}
         <div className="mt-1.5 flex justify-end gap-2.5">
           <button type="button" onClick={onClose} className="fy-ghost fy-focus h-11 rounded-full px-5 text-[15px] font-medium">
             Cancel
           </button>
-          <button type="submit" className="fy-primary fy-focus h-11 rounded-full px-5 text-[15px] font-medium">
+          <button type="submit" className="fy-focus inline-flex h-11 min-w-[160px] items-center justify-center rounded-full bg-[#0AA516] px-5 text-[15px] font-semibold text-white shadow-sm hover:bg-[#087F11]">
             {submit}
           </button>
         </div>
@@ -2001,10 +3376,9 @@ const SET_TABS: { id: SetTab; label: string; icon: LucideIcon }[] = [
 
 /** The template's four accents (its --g-700 shades). */
 const ACCENTS: { id: string; label: string; hex: string }[] = [
-  { id: "#188046", label: "NICE Green", hex: "#188046" },
-  { id: "#1f4fa8", label: "Ocean", hex: "#1f4fa8" },
-  { id: "#0f766e", label: "Teal", hex: "#0f766e" },
-  { id: "#1d7347", label: "Forest", hex: "#1d7347" },
+  { id: "#0AA516", label: "NICE Green", hex: "#0AA516" },
+  { id: "#15492D", label: "Deep Green", hex: "#15492D" },
+  { id: "#F8BB86", label: "Warm Peach", hex: "#F8BB86" },
 ];
 
 const TZS = ["GMT+1 · Lagos", "GMT+0 · London", "GMT+1 · West Africa", "GMT−5 · New York"];
@@ -2249,12 +3623,12 @@ function SettingsView({ theme, onTheme, accent, onAccent, weekStart, onWeekStart
                     </label>
                     <label className={labelCls}>
                       Email
-                      <input name="email" type="email" value={draft.email} autoComplete="email" aria-invalid={!!errs.email} aria-describedby={errs.email ? `${uid}-ee` : undefined} onChange={(e) => set("email", e.target.value)} className={inputCls} />
+                      <input name="email" type="email" value={draft.email} autoComplete="email" readOnly className={`${inputCls} cursor-not-allowed opacity-75`} />
                       {errs.email ? <em id={`${uid}-ee`} className="text-[13px] not-italic text-[var(--fy-rose)]">{errs.email}</em> : null}
                     </label>
                     <label className={labelCls}>
                       Role
-                      <input name="role" value={draft.role} maxLength={40} autoComplete="organization-title" onChange={(e) => set("role", e.target.value)} className={inputCls} />
+                      <input name="role" value={draft.role} readOnly className={`${inputCls} cursor-not-allowed opacity-75`} />
                     </label>
                     <label className={labelCls}>
                       Time zone
@@ -2558,7 +3932,7 @@ function NiceSuiteView({ id }: { id: FullView }) {
           <div className="mt-6 flex flex-wrap gap-2">
             {links.map((link) => (
               <button
-                key={link.to}
+                key={link.label}
                 type="button"
                 className="fy-chip fy-focus inline-flex h-10 items-center rounded-full px-4 text-[13.5px] font-semibold text-[var(--fy-text)] transition-colors hover:bg-[var(--fy-soft)]"
               >
@@ -2638,6 +4012,7 @@ function Sidebar({
   openCount,
   sprintPct,
   navGroups,
+  userRoles,
 }: {
   view: View;
   onGo: (v: View) => void;
@@ -2645,6 +4020,7 @@ function Sidebar({
   openCount: number;
   sprintPct: number;
   navGroups: { id: string; label: string; items: NavItem[] }[];
+  userRoles?: RoleName[];
 }) {
   const reduce = useReducedMotion();
   const [scope, run] = useAnimate<HTMLSpanElement>();
@@ -2714,28 +4090,47 @@ function Sidebar({
           </nav>
         ))}
               </div>
-      <NicePulseCard
-        className="mx-[18px] mt-auto"
-        openCount={openCount}
-        sprintPct={sprintPct}
-        onOpenBoard={() => onGo("tasks")}
-        buttonLabel="Open bookings"
-      />
+      {userRoles?.some((role) => role === "renter" || role === "buyer") &&
+        userRoles.every((role) => role !== "admin") ? (
+        <NicePulseCard
+          className="mx-[18px] mt-auto"
+          openCount={openCount}
+          sprintPct={sprintPct}
+          onOpenBoard={() => onGo("tasks")}
+          buttonLabel="Open bookings"
+        />
+      ) : null}
     </motion.aside>
   );
 }
 
-const PHONE_IDS: View[] = ["dashboard", "tasks", "calendar"];
-const PHONE_MAIN = NAV.filter((n) => PHONE_IDS.includes(n.id));
-const PHONE_MORE = NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter((n) => !PHONE_IDS.includes(n.id)) })).filter((g) => g.items.length > 0);
+const PHONE_IDS: View[] = ["dashboard", "tasks", "quotations", "orders", "incoming", "incoming-quotes"];
 
-function TabBar({ view, onGo, openCount }: { view: View; onGo: (v: View) => void; openCount: number }) {
+function TabBar({
+  view,
+  onGo,
+  openCount,
+  navGroups,
+}: {
+  view: View;
+  onGo: (v: View) => void;
+  openCount: number;
+  navGroups: { id: string; label: string; items: NavItem[] }[];
+}) {
+  const phoneNav = navGroups.flatMap((group) => group.items);
+  const phoneMain = phoneNav.filter((item) => PHONE_IDS.includes(item.id));
+  const phoneMore = navGroups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => !PHONE_IDS.includes(item.id)),
+    }))
+    .filter((group) => group.items.length > 0);
   const [open, setOpen] = useState(false);
   const moreRef = useRef<HTMLButtonElement | null>(null);
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const sheetId = useId();
   const moreOn = !PHONE_IDS.includes(view);
-  const moreLabel = NAV.find((n) => n.id === view)?.label;
+  const moreLabel = phoneNav.find((n) => n.id === view)?.label;
 
   useEffect(() => {
     if (!open) return;
@@ -2817,7 +4212,7 @@ function TabBar({ view, onGo, openCount }: { view: View; onGo: (v: View) => void
                 <X className="h-[18px] w-[18px]" />
               </button>
             </div>
-            {PHONE_MORE.map((g) => (
+            {phoneMore.map((g) => (
               <nav key={g.id} aria-labelledby={`fy-more-${g.id}`} className="mt-1">
                 <p id={`fy-more-${g.id}`} className="px-3 pb-1.5 pt-2 text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--fy-faint)]">
                   {g.label}
@@ -2857,8 +4252,8 @@ function TabBar({ view, onGo, openCount }: { view: View; onGo: (v: View) => void
         ) : null}
       </AnimatePresence>
       <nav aria-label="Primary" className="fixed inset-x-0 bottom-3 z-40 flex justify-center px-4 pb-[env(safe-area-inset-bottom)]">
-        <ul className="grid w-full max-w-[360px] grid-cols-4 gap-1 rounded-full bg-card p-1.5 shadow-[0_0_0_1px_var(--border),0_18px_40px_-14px_rgb(19_26_21/0.35)]">
-          {PHONE_MAIN.map((n) => {
+        <ul className="grid w-full max-w-[360px] grid-cols-4 gap-1 rounded-full bg-[var(--card)] p-1.5 shadow-[0_0_0_1px_var(--border),0_18px_40px_-14px_rgb(19_26_21/0.35)]">
+          {phoneMain.map((n) => {
             const on = n.id === view;
             const Icon = n.icon;
             return (
@@ -2935,14 +4330,19 @@ function Tray({ notes, people, onRead, onOpen, onClose, bellRef }: { notes: Noti
         </button>
       </div>
       <ul className="grid gap-1">
-        {notes.map((n, i) => {
+        {notes.length === 0 ? (
+          <li className="rounded-xl px-3 py-6 text-center text-sm text-muted-foreground">
+            You're all caught up. No notifications yet.
+          </li>
+        ) : (
+            notes.map((n, i) => {
           const p = people.find((x) => x.id === n.who);
           return (
             <motion.li key={n.id} initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.04 + i * 0.04, duration: 0.3, ease: E_OUT }}>
               <button
                 type="button"
                 onClick={() => onOpen(n)}
-                className={`fy-focus flex w-full items-start gap-3 rounded-[14px] p-2.5 text-left text-[13.5px] leading-[1.4] text-muted-foreground transition-colors hover:bg-muted ${n.unread ? "bg-[var(--fy-soft)]" : ""}`}
+                className={`fy-focus flex w-full items-start gap-3 rounded-[14px] p-2.5 text-left text-[13.5px] leading-[1.4] text-muted-foreground transition-colors ${n.unread ? "bg-[var(--fy-soft)] hover:bg-[#D5EBD9]" : "bg-[#E8EDF3] hover:bg-[#D8E1EB]"}`}
               >
                 {p ? <Avatar name={p.name} tint={p.tint} size={36} /> : null}
                 <span>
@@ -2952,7 +4352,8 @@ function Tray({ notes, people, onRead, onOpen, onClose, bellRef }: { notes: Noti
               </button>
             </motion.li>
           );
-        })}
+                })
+        )}
       </ul>
     </motion.div>
   );
@@ -2960,10 +4361,30 @@ function Tray({ notes, people, onRead, onOpen, onClose, bellRef }: { notes: Noti
 
 /* --------------------------------------------------------------- component */
 
-const mailFor = (name: string, ws: string) => `${slug(name.split(" ")[0] ?? "hr")}@${slug(ws)}.app`;
+function formatUserRoles(roles: RoleName[] = []) {
+  const labels: Record<RoleName, string> = {
+    admin: "Admin",
+    equipment_owner: "Vendor",
+    supplier: "Vendor",
+    renter: "Customer",
+    buyer: "Customer",
+  };
+
+  return [...new Set(roles.map((role) => labels[role]))].join(" · ") || "Role unavailable";
+}
+
+function formatAccountStatus(status?: "pending" | "approved" | "suspended") {
+  if (!status) return "Status unavailable";
+
+  return {
+    approved: "Approved",
+    pending: "Pending",
+    suspended: "Suspended",
+  }[status];
+}
 
 export default function NiceDashboard({
-  accent: accentProp = "#188046",
+  accent: accentProp = "#0AA516",
   workspaceName = "NICE",
   userName,
   theme: themeProp = "light",
@@ -2980,37 +4401,77 @@ export default function NiceDashboard({
   const [weekStart, setWeekStart] = useState<0 | 1>(1);
   const [profile, setProfile] = useState<Profile>(() => ({
     name: userName,
-    email: userEmail ?? mailFor(userName, workspaceName),
-    role: "Marketplace member",
+    email: userEmail ?? "",
+    role: formatUserRoles(userRoles),
     tz: TZS[0],
     bio: "NICE cluster member — Ogun State.",
   }));
-  const seen = useRef({ themeProp, accentProp, userName, workspaceName, userEmail });
+
+  const seen = useRef({ themeProp, accentProp, userName, workspaceName, userEmail, userRoles });
+
   useEffect(() => {
     const p = seen.current;
     if (p.themeProp !== themeProp) setTheme(themeProp);
     if (p.accentProp !== accentProp) setAccent(accentProp);
-    if (p.userName !== userName || p.workspaceName !== workspaceName || p.userEmail !== userEmail) {
+
+    if (
+      p.userName !== userName ||
+      p.workspaceName !== workspaceName ||
+      p.userEmail !== userEmail ||
+      p.userRoles !== userRoles
+    ) {
       setProfile((pr) => ({
         ...pr,
         name: userName,
-        email: userEmail ?? mailFor(userName, workspaceName),
+        email: userEmail ?? "",
+        role: formatUserRoles(userRoles),
       }));
     }
-    seen.current = { themeProp, accentProp, userName, workspaceName, userEmail };
-  }, [themeProp, accentProp, userName, workspaceName, userEmail]);
+
+    seen.current = { themeProp, accentProp, userName, workspaceName, userEmail, userRoles };
+  }, [themeProp, accentProp, userName, workspaceName, userEmail, userRoles]);
   const me = profile.name;
   const [today] = useState(noon);
   const [view, setView] = useState<View>("dashboard");
   const [query, setQuery] = useState("");
   const [tasks, setTasks] = useState<Task[]>(SEED_TASKS);
+  // TODO: API B5 — replace sample data with GET /bookings/mine.
+  const [customerBookings, setCustomerBookings] = useState<CustomerBooking[]>( SEED_CUSTOMER_BOOKINGS, );
+  // TODO: API B7 — replace sample data with GET /quotations/mine.
+  const [customerQuotations, setCustomerQuotations] = useState<CustomerQuotation[]>( SEED_CUSTOMER_QUOTATIONS, );
+  // TODO: API B8 — replace sample data with GET /orders/mine.
+  const [customerOrders] = useState<CustomerOrder[]>(SEED_CUSTOMER_ORDERS);
+  const [incomingBookings, setIncomingBookings] = useState<IncomingBooking[]>( SEED_INCOMING_BOOKINGS, );
+  const [incomingQuotes, setIncomingQuotes] = useState<IncomingQuote[]>(SEED_INCOMING_QUOTES);
   const [projects, setProjects] = useState<Project[]>(SEED_PROJECTS);
   const [team, setTeam] = useState<Member[]>(SEED_TEAM);
+  const [listings, setListings] = useState<Listing[]>([
+    {
+      id: "sample-1",
+      title: "Excavator (20-tonne)",
+      type: "Equipment",
+      status: "Approved",
+    },
+    {
+      id: "sample-2",
+      title: "Scaffolding set",
+      type: "Equipment",
+      status: "Pending",
+    },
+    {
+      id: "sample-3",
+      title: "Granite supply",
+      type: "Material",
+      status: "Rejected",
+    },
+  ]);
+  const [pendingVendorCount, setPendingVendorCount] = useState<number | null>(null);
   const [stats, setStats] = useState<Stats>({ total: 42, ended: 18, running: 11, pending: 7 });
   const [tracker, setTracker] = useState<{ acc: number; since: number | null }>({ acc: 5048, since: null });
   const [meetingAt, setMeetingAt] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [dialog, setDialog] = useState<DialogKind | null>(null);
+  const [editingListing, setEditingListing] = useState<Listing | null>(null);
   const [toast, setToast] = useState<{ id: number; msg: string } | null>(null);
   const [notes, setNotes] = useState<Notice[]>(NOTICES);
   const [tray, setTray] = useState(false);
@@ -3025,6 +4486,27 @@ export default function NiceDashboard({
   const openCount = tasks.filter((t) => t.status !== "done").length;
   const sprintPct = Math.round((tasks.filter((t) => t.status === "done").length / Math.max(tasks.length, 1)) * 100);
   const unread = notes.some((n) => n.unread);
+  useEffect(() => {
+  if (!userRoles?.includes("admin") || view !== "dashboard") {
+    setPendingVendorCount(null);
+    return;
+  }
+
+  let active = true;
+  setPendingVendorCount(null);
+
+  adminCounts()
+    .then((counts) => {
+      if (active) setPendingVendorCount(counts.pending_applications);
+    })
+    .catch(() => {
+      if (active) setPendingVendorCount(null);
+    });
+
+  return () => {
+    active = false;
+  };
+}, [userRoles, view]);
 
   const ticking = tracker.since !== null || meetingAt !== null;
   useEffect(() => {
@@ -3090,6 +4572,191 @@ export default function NiceDashboard({
         { name: "task", label: "Primary service", type: "text", value: "Equipment rental" },
       ],
     },
+      equipment: {
+      title: "Add equipment",
+      submit: "Submit for approval",
+      fields: [
+        {
+          name: "title",
+          label: "Equipment title",
+          type: "text",
+          value: "",
+          required: true,
+          maxLength: 100,
+        },
+        {
+          name: "category",
+          label: "Equipment category",
+          type: "text",
+          value: "",
+          required: true,
+          maxLength: 80,
+        },
+        {
+          name: "pricePerDay",
+          label: "Price per day (₦)",
+          type: "number",
+          value: "",
+          required: true,
+          min: "0.01",
+          step: "0.01",
+        },
+        {
+          name: "location",
+          label: "Location",
+          type: "text",
+          value: "",
+          required: true,
+          maxLength: 120,
+        },
+        {
+          name: "description",
+          label: "Description",
+          type: "textarea",
+          value: "",
+          required: true,
+          maxLength: 1000,
+        },
+      ],
+    },
+      material: {
+      title: "Add material",
+      submit: "Submit for approval",
+      fields: [
+        {
+          name: "title",
+          label: "Material title",
+          type: "text",
+          value: "",
+          required: true,
+          maxLength: 100,
+        },
+        {
+          name: "category",
+          label: "Material category",
+          type: "text",
+          value: "",
+          required: true,
+          maxLength: 80,
+        },
+        {
+          name: "unit",
+          label: "Unit (e.g. tonne, bag, cubic metre)",
+          type: "text",
+          value: "",
+          required: true,
+          maxLength: 40,
+        },
+        {
+          name: "price",
+          label: "Price per unit (₦)",
+          type: "number",
+          value: "",
+          required: true,
+          min: "0.01",
+          step: "0.01",
+        },
+        {
+          name: "minOrder",
+          label: "Minimum order quantity",
+          type: "number",
+          value: "",
+          required: true,
+          min: "1",
+          step: "1",
+        },
+        {
+          name: "location",
+          label: "Location",
+          type: "text",
+          value: "",
+          required: true,
+          maxLength: 120,
+        },
+      ],
+    },
+        "quote-request": {
+      title: "Request material quote",
+      submit: "Submit quote request",
+      fields: [
+        {
+          name: "materialTitle",
+          label: "Material",
+          type: "select",
+          value: "Granite",
+          options: ["Granite", "Sharp Sand", "Cement"],
+          required: true,
+        },
+        {
+          name: "quantity",
+          label: "Quantity",
+          type: "number",
+          value: "",
+          min: "1",
+          step: "1",
+          required: true,
+        },
+        {
+          name: "deliveryLocation",
+          label: "Delivery location",
+          type: "text",
+          value: "",
+          required: true,
+          maxLength: 120,
+        },
+        {
+          name: "message",
+          label: "Message (optional)",
+          type: "textarea",
+          value: "",
+          required: false,
+          maxLength: 1000,
+        },
+      ],
+    },
+        "booking-request": {
+      title: "Request equipment booking",
+      submit: "Submit request",
+      fields: [
+        {
+          name: "equipmentTitle",
+          label: "Equipment",
+          type: "select",
+          value: "Excavator (20-tonne)",
+          options: [
+            "Excavator (20-tonne)",
+            "Concrete Mixer",
+            "Tower Crane",
+            "Scaffolding Set",
+          ],
+          required: true,
+        },
+        {
+          name: "startDate",
+          label: "Start date",
+          type: "date",
+          value: "",
+          min: iso(today),
+          required: true,
+        },
+        {
+          name: "endDate",
+          label: "End date",
+          type: "date",
+          value: "",
+          min: iso(today),
+          required: true,
+        },
+        {
+          name: "message",
+          label: "Message (optional)",
+          type: "textarea",
+          value: "",
+          required: false,
+          maxLength: 1000,
+        },
+      ],
+    },
     task: {
       title: "New booking",
       submit: "Add booking",
@@ -3101,9 +4768,191 @@ export default function NiceDashboard({
     },
   };
 
-  const submit = (kind: DialogKind, v: Record<string, string>) => {
+    const submit = (kind: DialogKind, v: Record<string, string>, photos: File[] = []) => {
+          if (kind === "quote-request") {
+      const quantity = Number(v.quantity);
+      const deliveryLocation = v.deliveryLocation.trim();
+
+      if (!Number.isInteger(quantity) || quantity <= 0) {
+        say("Enter a valid whole-number quantity greater than zero.");
+        return;
+      }
+
+      if (!deliveryLocation) {
+        say("Enter a delivery location.");
+        return;
+      }
+
+      const materialUnits: Record<string, string> = {
+        Granite: "Tonnes",
+        "Sharp Sand": "Tonnes",
+        Cement: "Bags",
+      };
+
+      // TODO: API B7 — replace this mock with POST /quotations.
+      setCustomerQuotations((current) => [
+        {
+          id: `customer-quote-${Date.now()}`,
+          materialTitle: v.materialTitle,
+          quantity,
+          unit: materialUnits[v.materialTitle] ?? "Units",
+          deliveryLocation,
+          status: "Sent",
+        },
+        ...current,
+      ]);
+
+      setDialog(null);
+      say("Material quote request submitted. Waiting for a supplier response.");
+      return;
+    }
+    if (kind === "booking-request") {
+      const startDate = v.startDate;
+      const endDate = v.endDate;
+
+      if (startDate < iso(today)) {
+        say("Start date cannot be in the past.");
+        return;
+      }
+
+      if (endDate < startDate) {
+        say("End date cannot be before the start date.");
+        return;
+      }
+
+      // TODO: API B5 — replace this mock with POST /bookings.
+      setCustomerBookings((current) => [
+        {
+          id: `customer-booking-${Date.now()}`,
+          equipmentTitle: v.equipmentTitle,
+          location: "To be confirmed",
+          startDate,
+          endDate,
+          status: "Pending",
+        },
+        ...current,
+      ]);
+
+      setDialog(null);
+      say("Booking request submitted. It is awaiting confirmation.");
+      return;
+    }
+
     setDialog(null);
-    if (kind === "project") {
+  // TODO: API B3/B4 — replace this mock with POST /equipment and connect the equipment image endpoints.
+  if (kind === "equipment") {
+        const title = v.title.trim();
+        const category = v.category.trim();
+        const pricePerDay = Number(v.pricePerDay);
+        const location = v.location.trim();
+        const description = v.description.trim();
+
+        if (!Number.isFinite(pricePerDay) || pricePerDay <= 0) {
+          say("Enter a valid price greater than zero.");
+          return;
+        }
+
+        if (editingListing) {
+              setListings((current) =>
+                current.map((listing) =>
+                  listing.id === editingListing.id
+                    ? {
+                        ...listing,
+                        title,
+                        category,
+                        pricePerDay,
+                        location,
+                        description,
+                        status: "Pending",
+                      }
+                    : listing
+                )
+              );
+              setEditingListing(null);
+              say("Equipment listing updated and submitted for admin approval.");
+            } else {
+              setListings((current) => [
+                {
+                  id: `listing-${Date.now()}`,
+                  title,
+                  type: "Equipment",
+                  status: "Pending",
+                  category,
+                  pricePerDay,
+                  location,
+                  description,
+                },
+                ...current,
+              ]);
+              say(
+                photos.length > 0
+                  ? "Equipment listing submitted. Photo upload will be connected when the listing API is ready."
+                  : "Equipment listing submitted and waiting for admin approval."
+              );
+            }
+          // TODO: API B6 — replace this mock with POST /materials and connect the material image endpoints.
+          } else if (kind === "material") {
+        const title = v.title.trim();
+        const category = v.category.trim();
+        const unit = v.unit.trim();
+        const price = Number(v.price);
+        const minimumOrderQuantity = Number(v.minOrder);
+        const location = v.location.trim();
+
+        if (!Number.isFinite(price) || price <= 0) {
+          say("Enter a valid price greater than zero.");
+          return;
+        }
+
+        if (
+          !Number.isInteger(minimumOrderQuantity) ||
+          minimumOrderQuantity < 1
+        ) {
+          say("Enter a valid minimum order quantity of at least 1.");
+          return;
+        }
+
+        if (editingListing) {
+            setListings((current) =>
+              current.map((listing) =>
+                listing.id === editingListing.id
+                  ? {
+                      ...listing,
+                      title,
+                      category,
+                      unit,
+                      price,
+                      minimumOrderQuantity,
+                      location,
+                      status: "Pending",
+                    }
+                  : listing
+              )
+            );
+            setEditingListing(null);
+            say("Material listing updated and submitted for admin approval.");
+          } else {
+            setListings((current) => [
+              {
+                id: `listing-${Date.now()}`,
+                title,
+                type: "Material",
+                status: "Pending",
+                category,
+                unit,
+                price,
+                minimumOrderQuantity,
+                location,
+              },
+              ...current,
+            ]);
+            say(
+              photos.length > 0
+                ? "Material listing submitted. Photo upload will be connected when the listing API is ready."
+                : "Material listing submitted and waiting for admin approval."
+            );
+          }
+      } else if (kind === "project") {
       const name = v.name.trim().slice(0, 60);
       const due = Math.max(0, daysBetween(today, parseIso(v.due || iso(dayOffset(today, 14)))));
       setProjects((p) => [...p, { id: `p${Date.now()}`, name, due, pico: "new" }]);
@@ -3112,7 +4961,7 @@ export default function NiceDashboard({
     } else if (kind === "member") {
       const name = v.name.trim().slice(0, 40);
       setTeam((t) => [...t, { id: `m${Date.now()}`, name, tint: TINTS[t.length % TINTS.length], task: v.task.trim() || "Equipment rental", state: "pend" }]);
-      say(`${name} added to vendor squad`);
+      say(`${name} added to vendors`);
     } else {
       const title = v.title.trim().slice(0, 60);
       const id = `t${Date.now()}`;
@@ -3156,8 +5005,7 @@ export default function NiceDashboard({
           ) : null}
         </AnimatePresence>
         <div className="mx-auto flex min-h-[100dvh] w-full max-w-[100rem] gap-[14px] p-2 sm:p-3 lg:h-[100dvh] lg:min-h-0 lg:overflow-hidden lg:p-4">
-          <Sidebar view={view} onGo={go} workspaceName={workspaceName} openCount={openCount} sprintPct={sprintPct} navGroups={navGroups} />
-
+          <Sidebar view={view} onGo={go} workspaceName={workspaceName} openCount={openCount} sprintPct={sprintPct} navGroups={navGroups} userRoles={userRoles} />
           <div className="flex min-w-0 flex-1 flex-col gap-2.5 sm:gap-[14px] lg:min-h-0">
             <motion.header
               initial={{ opacity: 0, y: -14 }}
@@ -3195,7 +5043,7 @@ export default function NiceDashboard({
                     onKeyDown={(e) => {
                       if (e.key === "Escape") setQuery("");
                     }}
-                    placeholder={view === "tasks" ? "Search bookings" : view === "calendar" ? "Search events" : view === "dashboard" ? "Search marketplace" : "Search"}
+                    placeholder={view === "incoming-quotes" ? "Search quotes" : view === "tasks" || view === "incoming" ? "Search bookings" : view === "calendar" ? "Search events" : view === "moderation" || view === "products" ? "Search listings" : view === "dashboard" ? "Search marketplace" : "Search"}
                     className="h-11 w-full rounded-full border-0 bg-card pl-11 pr-4 text-[15px] text-foreground outline-none placeholder:text-[var(--fy-faint)] focus-visible:shadow-[0_0_0_3px_var(--muted),0_0_0_5px_var(--fy-600)] sm:h-12 sm:pl-12 [&::-webkit-search-cancel-button]:hidden"
                   />
                 </form>
@@ -3290,6 +5138,12 @@ export default function NiceDashboard({
                   {view === "dashboard" ? (
                     <DashboardView
                       q={q}
+                      userName={userName}
+                      userRoles={userRoles}
+                      userStatus={userStatus}
+                      pendingVendorCount={pendingVendorCount}
+                      pendingListingsCount={listings.filter((listing) => listing.status === "Pending").length}
+                      openBookingsCount={incomingBookings.filter((booking) => booking.status === "Pending" || booking.status === "Accepted").length}
                       stats={stats}
                       projects={projects}
                       team={team}
@@ -3304,14 +5158,67 @@ export default function NiceDashboard({
                       onDialog={setDialog}
                       onGo={go}
                     />
-                  ) : view === "tasks" ? (
-                    <TasksView q={q} tasks={tasks} setTasks={setTasks} people={people} today={today} fresh={fresh} onDialog={setDialog} onToast={say} />
+                  ) : view === "tasks" ? ( <CustomerBookingsView q={q} bookings={customerBookings} onRequest={() => setDialog("booking-request")} />
+                  ) : view === "quotations" ? ( <CustomerQuotationsView q={q} quotations={customerQuotations} onRequest={() => setDialog("quote-request")} />
+                  ) : view === "orders" ? ( <CustomerOrdersView q={q} orders={customerOrders} />
+                  ) : view === "incoming" ? ( <IncomingBookingsView
+                      q={q}
+                      bookings={incomingBookings}
+                      onStatusChange={(id, status) => {
+                        setIncomingBookings((current) =>
+                          current.map((booking) =>
+                            booking.id === id ? { ...booking, status } : booking,
+                          ),
+                        );
+                        say(`Booking ${status.toLowerCase()}.`);
+                      }}
+                    />
+                  ) : view === "incoming-quotes" ? (
+                    <IncomingQuotesView
+                      q={q}
+                      quotes={incomingQuotes}
+                      onReply={(id, reply) => {
+                        setIncomingQuotes((current) =>
+                          current.map((quote) =>
+                            quote.id === id
+                              ? { ...quote, status: "Replied", reply }
+                              : quote,
+                          ),
+                        );
+                        say("Quotation reply sent.");
+                      }}
+                    />
                   ) : view === "calendar" ? (
                     <CalendarView q={q} people={people} today={today} weekStart={weekStart} />
                   ) : view === "listing" ? (
                     <ListingApplicationView onToast={say} onUserRefresh={onRefreshUser} />
                   ) : view === "approvals" ? (
-                    <AdminApprovalsView onToast={say} />
+                      <AdminApprovalsView onToast={say} />
+                  ) : view === "moderation" ? (
+                      <AdminListingModerationView
+                        q={q}
+                        listings={listings}
+                        onStatusChange={(id, status) => {
+                          // TODO: API B10 — replace mock update with listing moderation API.
+                          setListings((current) =>
+                            current.map((listing) =>
+                              listing.id === id ? { ...listing, status } : listing,
+                            ),
+                          );
+                          say(status === "Approved" ? "Listing approved." : "Listing rejected.");
+                        }}
+                      />
+                    ) : view === "users" ? (
+                    <AdminUsersView q={q} />
+                    ) : view === "products" ? (
+                    <MyListingsView
+                      q={q}
+                      listings={listings}
+                      onEdit={(listing) => {
+                        setEditingListing(listing);
+                        setDialog(listing.type === "Equipment" ? "equipment" : "material");
+                      }}
+                    />
                   ) : view === "settings" ? (
                     <SettingsView
                       theme={theme}
@@ -3340,11 +5247,36 @@ export default function NiceDashboard({
           </div>
         </div>
 
-        <TabBar view={view} onGo={go} openCount={openCount} />
+        <TabBar view={view} onGo={go} openCount={openCount} navGroups={navGroups} />
 
         <AnimatePresence>
           {dialog ? (
-            <Dialog key={dialog} title={dialogs[dialog].title} submit={dialogs[dialog].submit} fields={dialogs[dialog].fields} onClose={() => setDialog(null)} onSubmit={(v) => submit(dialog, v)} />
+            <Dialog
+              key={dialog}
+              title={editingListing ? `Edit ${editingListing.type.toLowerCase()}` : dialogs[dialog].title}
+              submit={editingListing ? "Save changes" : dialogs[dialog].submit}
+              fields={dialogs[dialog].fields}
+              showPhotoUpload={dialog === "equipment" || dialog === "material"}
+              initialValues={
+                editingListing
+                  ? {
+                      title: editingListing.title,
+                      category: editingListing.category ?? "",
+                      pricePerDay: String(editingListing.pricePerDay ?? ""),
+                      description: editingListing.description ?? "",
+                      location: editingListing.location ?? "",
+                      unit: editingListing.unit ?? "",
+                      price: String(editingListing.price ?? ""),
+                      minOrder: String(editingListing.minimumOrderQuantity ?? ""),
+                    }
+                  : undefined
+              }
+              onClose={() => {
+                setDialog(null);
+                setEditingListing(null);
+              }}
+              onSubmit={(v, photos) => submit(dialog, v, photos)}
+            />
           ) : null}
         </AnimatePresence>
 

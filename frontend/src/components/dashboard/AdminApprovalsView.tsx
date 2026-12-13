@@ -88,6 +88,9 @@ export function AdminApprovalsView({ onToast }: { onToast: (msg: string) => void
           verified listings.
         </p>
       </header>
+          <p className="mt-4 text-sm font-medium text-muted-foreground">
+            {rows.length} {rows.length === 1 ? 'application' : 'applications'} in the queue
+          </p>
 
       {error ? <p className="mt-4 text-[13px] font-medium text-[var(--fy-rose)]">{error}</p> : null}
 
