@@ -74,6 +74,23 @@ If the page looks like plain HTML (no green hero, links run together), the dev c
 
 Checks before every PR: `npm run typecheck` and `npm run build`.
 
+## Deploy on Vercel (frontend + API together)
+
+One Vercel project uses **Services** (see root [`vercel.json`](vercel.json)): **Next.js** at `/` and **Express** at `/api/*` on the same domain.
+
+1. Push this repo to GitHub and [import it in Vercel](https://vercel.com/new).
+2. **Root Directory:** `./` (repo root). Choose **Import multi-service project** when Vercel detects `backend` and `frontend`.
+3. Add **Environment variables** (shared across services) from the `VERCEL` block in [`.env.example`](.env.example). Minimum:
+   - `DATABASE_URL` (Neon **pooled** URL)
+   - `JWT_SECRET`
+   - `CORS_ORIGIN` = your production URL(s), comma-separated (needed for cross-origin tools; same-origin browser traffic does not rely on it)
+   - `NEXT_PUBLIC_API_URL` = `/api`
+4. Deploy. Smoke test: `https://<your-app>.vercel.app/api/health`
+
+**Google OAuth:** add your Vercel URL to authorized JavaScript origins in Google Cloud Console.
+
+Local development is unchanged: `npm run dev:api` + `npm run dev` with `NEXT_PUBLIC_API_URL=http://localhost:4000/api`. For an all-in-one local stack that mirrors production routing, use `vercel dev` from the repo root (Vercel CLI 47+).
+
 ## What already works
 
 - Register, login and `me` (JWT, bcrypt, roles stored per user)
