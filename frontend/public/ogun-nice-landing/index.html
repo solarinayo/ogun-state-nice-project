@@ -11,35 +11,51 @@
 </head>
 <body>
 <header class="nav">
+  <div class="nav-backdrop" id="nav-backdrop" hidden></div>
+  <aside id="menu" class="nav-drawer" aria-modal="true" aria-hidden="true" aria-labelledby="nav-drawer-title">
+    <div class="nav-drawer-head">
+      <p id="nav-drawer-title" class="nav-drawer-title" data-i18n="menu"></p>
+      <button type="button" class="nav-close" data-nav-close data-i18n-aria="menuClose"><span aria-hidden="true">×</span></button>
+    </div>
+    <div class="nav-drawer-body">
+      <a class="nav-drawer-link" href="#how" data-i18n="navHow"></a>
+      <a class="nav-drawer-link" href="#categories" data-i18n="navCat"></a>
+    </div>
+    <div class="nav-drawer-foot">
+      <p class="nav-drawer-label" data-i18n="language"></p>
+      <div class="lang-switch lang-switch--drawer" role="group" data-i18n-aria="language">
+        <button type="button" data-lang="en" aria-pressed="true" title="English"><span class="lang-short">EN</span><span class="lang-full">English</span></button>
+        <button type="button" data-lang="yo" aria-pressed="false" title="Yorùbá"><span class="lang-short">YO</span><span class="lang-full">Yorùbá</span></button>
+        <button type="button" data-lang="ha" aria-pressed="false" title="Hausa"><span class="lang-short">HA</span><span class="lang-full">Hausa</span></button>
+        <button type="button" data-lang="ig" aria-pressed="false" title="Igbo"><span class="lang-short">IG</span><span class="lang-full">Igbo</span></button>
+      </div>
+      <div class="nav-drawer-auth">
+        <a class="btn ghost" href="/login/customer" data-i18n="signIn"></a>
+        <a class="btn" href="/register" data-i18n="register"></a>
+      </div>
+    </div>
+  </aside>
   <div class="wrap nav-shell">
-    <div class="nav-in">
+    <div class="nav-bar">
       <a class="logo" href="#top"><b>O</b><span class="logo-word">OGUN NICE</span></a>
-      <nav id="menu" class="nav-links" aria-label="Site">
+      <nav class="nav-inline" aria-label="Site">
         <a href="#how" data-i18n="navHow"></a>
         <a href="#categories" data-i18n="navCat"></a>
-        <div class="nav-menu-auth">
-          <a class="btn ghost" href="/login" data-i18n="signIn"></a>
-          <a class="btn" href="/register" data-i18n="register"></a>
-        </div>
       </nav>
       <div class="nav-tools">
-        <div class="nav-auth nav-auth--desktop">
+        <div class="nav-auth nav-auth--bar">
           <a class="btn ghost" href="/login" data-i18n="signIn"></a>
           <a class="btn" href="/register" data-i18n="register"></a>
         </div>
         <select id="lang" class="sr" aria-hidden="true" tabindex="-1"><option value="en">English</option><option value="yo">Yorùbá</option><option value="ha">Hausa</option><option value="ig">Igbo</option></select>
-        <div class="lang-switch" id="lang-switch" role="group" data-i18n-aria="language">
+        <div class="lang-switch lang-switch--bar" id="lang-switch" role="group" data-i18n-aria="language">
           <button type="button" data-lang="en" aria-pressed="true" title="English"><span class="lang-short">EN</span><span class="lang-full">English</span></button>
           <button type="button" data-lang="yo" aria-pressed="false" title="Yorùbá"><span class="lang-short">YO</span><span class="lang-full">Yorùbá</span></button>
           <button type="button" data-lang="ha" aria-pressed="false" title="Hausa"><span class="lang-short">HA</span><span class="lang-full">Hausa</span></button>
           <button type="button" data-lang="ig" aria-pressed="false" title="Igbo"><span class="lang-short">IG</span><span class="lang-full">Igbo</span></button>
         </div>
-        <button class="burger" data-i18n-aria="menu" aria-expanded="false" aria-controls="menu"><i></i><i></i><i></i></button>
+        <button type="button" class="burger" data-i18n-aria="menu" aria-expanded="false" aria-controls="menu"><span class="burger-lines" aria-hidden="true"><i></i><i></i><i></i></span></button>
       </div>
-    </div>
-    <div class="nav-auth nav-auth--mobile">
-      <a class="btn ghost" href="/login/customer" data-i18n="signIn"></a>
-      <a class="btn" href="/register" data-i18n="register"></a>
     </div>
   </div>
 </header>

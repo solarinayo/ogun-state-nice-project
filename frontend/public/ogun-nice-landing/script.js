@@ -16,7 +16,7 @@
     $$('[data-i18n-aria]').forEach(el => el.setAttribute('aria-label', t(el.dataset.i18nAria)));
     const langEl = $('#lang');
     if (langEl) langEl.value = lang;
-    $$('#lang-switch [data-lang]').forEach(btn => {
+    $$('.lang-switch [data-lang]').forEach(btn => {
       const on = btn.dataset.lang === lang;
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
@@ -28,23 +28,38 @@
     dispatchEvent(new Event('resize'));
   };
   $('#lang')?.addEventListener('change', e => applyLang(e.target.value));
-  $('#lang-switch')?.addEventListener('click', e => {
-    const btn = e.target.closest('[data-lang]');
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('.lang-switch [data-lang]');
     if (btn) applyLang(btn.dataset.lang);
   });
 
-  // Header border and mobile menu
-  const nav = $('.nav'), menu = $('#menu'), burger = $('.burger'), navShell = $('.nav-shell');
-  addEventListener('scroll', () => nav.classList.toggle('scrolled', scrollY > 8), { passive: true });
+  // Header border and mobile drawer
+  const nav = $('.nav'), menu = $('#menu'), burger = $('.burger'), backdrop = $('#nav-backdrop');
+  addEventListener('scroll', () => nav?.classList.toggle('scrolled', scrollY > 8), { passive: true });
   const setMenu = open => {
     if (!menu || !burger) return;
-    menu.classList.toggle('open', open);
-    burger.setAttribute('aria-expanded', String(open));
-    navShell?.classList.toggle('menu-open', open);
+    const on = Boolean(open);
+    menu.classList.toggle('open', on);
+    menu.setAttribute('aria-hidden', on ? 'false' : 'true');
+    burger.setAttribute('aria-expanded', String(on));
+    nav?.classList.toggle('nav-open', on);
+    document.documentElement.classList.toggle('nav-menu-open', on);
+    if (backdrop) {
+      backdrop.hidden = !on;
+      backdrop.classList.toggle('show', on);
+    }
+    if (on) menu.querySelector('.nav-close')?.focus();
+    else burger.focus();
   };
   burger?.addEventListener('click', () => setMenu(!menu?.classList.contains('open')));
-  menu?.addEventListener('click', e => e.target.closest('a') && setMenu(false));
-  addEventListener('keydown', e => e.key === 'Escape' && setMenu(false));
+  backdrop?.addEventListener('click', () => setMenu(false));
+  $$('[data-nav-close]').forEach(btn => btn.addEventListener('click', () => setMenu(false)));
+  menu?.addEventListener('click', e => {
+    if (e.target.closest('.nav-drawer-link') || e.target.closest('.nav-drawer-auth a')) setMenu(false);
+  });
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape' && menu?.classList.contains('open')) setMenu(false);
+  });
 
   // Reveal on scroll
   if ('IntersectionObserver' in window) {

@@ -9,6 +9,7 @@ window.I18N = {
     register: ['Register', 'Forúkọsílẹ̀', 'Yi rajista', 'Debanye aha'],
     language: ['Language', 'Èdè', 'Harshe', 'Asụsụ'],
     menu: ['Menu', 'Àkójọ', 'Menu', 'Menu'],
+    menuClose: ['Close menu', 'Pa àkójọ', 'Rufe menu', 'Mechie menu'],
     state: ['Ogun State', 'Ìpínlẹ̀ Ògùn', 'Jihar Ogun', 'Steeti Ogun'],
     heroLabel: ['Rent equipment and source materials in Ogun State', 'Yá ẹ̀rọ kí o sì ra ohun èlò ní Ìpínlẹ̀ Ògùn', 'Yi hayar injina ka samo kaya a Jihar Ogun', 'Gbazite ngwa ma nweta akụrụngwa na Steeti Ogun'],
     w1: ['Source materials in', 'Ra ohun èlò ní', 'Samo kayan aiki a', 'Nweta akụrụngwa na'],
