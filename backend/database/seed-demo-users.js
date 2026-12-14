@@ -10,7 +10,7 @@ const USERS = [
   {
     email: (process.env.DEMO_ADMIN_EMAIL || 'admin@nice.demo').toLowerCase(),
     password: process.env.DEMO_ADMIN_PASSWORD || 'NiceAdmin1!',
-    full_name: process.env.DEMO_ADMIN_NAME || 'NICE Admin',
+    full_name: process.env.DEMO_ADMIN_NAME || 'OGUN NICE Admin',
     roles: ['admin'],
   },
   {
@@ -77,7 +77,7 @@ async function ensureVendorProfile(userId, email) {
 }
 
 async function main() {
-  console.log('Demo users (passwords are in docs/HOW-TO-RUN.md):');
+  console.log('Demo users:');
   for (const u of USERS) {
     if (u.password.length < 8) {
       console.error(`Password for ${u.email} must be at least 8 characters.`);
@@ -87,6 +87,7 @@ async function main() {
     if (u.roles.includes('equipment_owner') || u.roles.includes('supplier')) {
       await ensureVendorProfile(userId, u.email);
     }
+    console.log(`  ${u.email}  ${u.password}`);
   }
   await db.pool.end();
 }

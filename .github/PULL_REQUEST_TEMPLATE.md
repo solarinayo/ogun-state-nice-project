@@ -8,8 +8,8 @@ A feature is done only when the screen, API, database, validation and permission
 - [ ] Works end to end on my machine (I ran it, not just wrote it)
 - [ ] Validation added (bad input gives a clear 400 / form error)
 - [ ] Permissions checked (right role only, users cannot touch other people's data)
-- [ ] Database changes are in `backend/database/schema.sql` (and `docs/database-design.md` if tables changed)
-- [ ] New or changed endpoints are in `docs/api-documentation.md`
+- [ ] Database changes are in `backend/database/schema.sql` (and migration SQL if needed)
+- [ ] New or changed endpoints are documented in the PR description (request/response sample)
 - [ ] Tests added or updated, and `npm test` passes (backend)
 - [ ] `npm run typecheck` and `npm run build` pass (frontend)
 - [ ] Checked on a phone-width screen (frontend changes)

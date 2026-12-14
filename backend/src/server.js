@@ -2,7 +2,7 @@ const app = require('./app');
 const env = require('./config/env');
 
 const server = app.listen(env.port, () => {
-  console.log(`NICE API listening on http://localhost:${env.port}/api (${env.nodeEnv})`);
+  console.log(`OGUN NICE API listening on http://localhost:${env.port}/api (${env.nodeEnv})`);
 });
 
 server.on('error', (err) => {

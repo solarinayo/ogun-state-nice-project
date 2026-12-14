@@ -134,7 +134,8 @@ export const emptyOnboarding = (): OnboardingDraft => ({
 });
 
 export type RegisterStepId =
-  | 'roles'
+  | 'markets'
+  | 'role_modes'
   | 'contact'
   | 'business'
   | 'owner'
@@ -145,7 +146,8 @@ export type RegisterStepId =
   | 'review';
 
 export const STEP_LABELS: Record<RegisterStepId, string> = {
-  roles: 'Roles',
+  markets: 'Market',
+  role_modes: 'Your role',
   contact: 'Contact',
   business: 'Business',
   owner: 'Equipment',
@@ -157,7 +159,7 @@ export const STEP_LABELS: Record<RegisterStepId, string> = {
 };
 
 export function buildRegisterSteps(roles: RoleName[]): RegisterStepId[] {
-  const steps: RegisterStepId[] = ['roles', 'contact'];
+  const steps: RegisterStepId[] = ['markets', 'role_modes', 'contact'];
   const needsBusiness = roles.includes('equipment_owner') || roles.includes('supplier');
   if (needsBusiness) steps.push('business');
   if (roles.includes('equipment_owner')) steps.push('owner');
@@ -218,11 +220,19 @@ export function stepCanContinue(
   fullName: string,
   onboarding: OnboardingDraft,
   email: string,
-  password: string
+  password: string,
+  markets: ('equipment' | 'materials')[] = [],
+  equipmentModes: RoleName[] = [],
+  materialModes: RoleName[] = []
 ): boolean {
   switch (step) {
-    case 'roles':
-      return roles.length > 0;
+    case 'markets':
+      return markets.length > 0;
+    case 'role_modes': {
+      const eqOk = !markets.includes('equipment') || equipmentModes.length > 0;
+      const matOk = !markets.includes('materials') || materialModes.length > 0;
+      return eqOk && matOk && roles.length > 0;
+    }
     case 'contact':
       return fullName.trim().length >= 2 && phone.replace(/\D/g, '').length >= 7;
     case 'business':

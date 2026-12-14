@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e8f5ea"/><stop offset="100%" stop-color="#c8e6cc"/></linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#sky)"/>
+  <rect y="420" width="800" height="180" fill="#15492D" opacity="0.15"/>
+  <text x="40" y="56" font-family="system-ui,sans-serif" font-size="28" font-weight="700" fill="#15492D">Demo — Excavator</text>
+  <rect x="120" y="280" width="220" height="90" rx="12" fill="#0AA516"/>
+  <rect x="300" y="220" width="280" height="50" rx="8" fill="#15492D"/>
+  <circle cx="200" cy="390" r="48" fill="#333"/><circle cx="200" cy="390" r="28" fill="#666"/>
+  <circle cx="480" cy="390" r="48" fill="#333"/><circle cx="480" cy="390" r="28" fill="#666"/>
+  <path d="M580 220 L720 180 L740 260 L600 300 Z" fill="#F8BB86"/>
+  <text x="40" y="560" font-family="system-ui,sans-serif" font-size="18" fill="#15492D" opacity="0.7">OGUN NICE · Equipment hire</text>
+</svg>

@@ -65,12 +65,16 @@ import {
   UserRound,
   Users,
   ClipboardCheck,
+  CreditCard,
+  ImagePlus,
   Shield,
   Video,
   X,
   type LucideIcon,
 } from "lucide-react";
 import { AdminApprovalsView } from "@/components/dashboard/AdminApprovalsView";
+import { EscrowPaystackCheckout } from "@/components/dashboard/EscrowPaystackCheckout";
+import { InlineMarketplaceStudio } from "@/components/dashboard/InlineMarketplaceStudio";
 import { ListingApplicationView } from "@/components/dashboard/ListingApplicationView";
 import { adminCounts, isListingVendor } from "@/services/application";
 import type { RoleName } from "@/types";
@@ -86,6 +90,8 @@ export type NiceBoardView =
   | "calendar"
   | "settings"
   | "listing"
+  | "sell"
+  | "checkout"
   | "products"
   | "approvals"
   | "moderation"
@@ -542,54 +548,24 @@ const NAV_GROUPS: { id: string; label: string; items: NavItem[] }[] = [
 const NAV: NavItem[] = NAV_GROUPS.flatMap((g) => g.items);
 
 function navGroupsForRoles(roles?: RoleName[]) {
-  const marketplace: NavItem[] = NAV_GROUPS[0].items.filter(
-    (item) => item.id === "dashboard",
-  );
+  const marketplace: NavItem[] = NAV_GROUPS[0].items.filter((item) => item.id === "dashboard");
 
-    // Bookings are only shown to customer accounts.
   if (roles?.some((role) => role === "renter" || role === "buyer")) {
     marketplace.push(
-      {
-        id: "tasks",
-        label: "Bookings",
-        icon: SquareCheckBig,
-      },
-      {
-        id: "quotations",
-        label: "My Quotations",
-        icon: MessageSquare,
-      },
-      {
-        id: "orders",
-        label: "My Orders",
-        icon: Package,
-      },
+      { id: "tasks", label: "Bookings", icon: SquareCheckBig },
+      { id: "quotations", label: "My Quotations", icon: MessageSquare },
+      { id: "orders", label: "My Orders", icon: Package },
+      { id: "checkout", label: "Pay (escrow)", icon: CreditCard },
     );
   }
 
-  // Vendor accounts can manage their listings and applications.
   if (roles && isListingVendor(roles)) {
     marketplace.push(
-      {
-        id: "incoming",
-        label: "Incoming bookings",
-        icon: SquareCheckBig,
-      },
-      {
-        id: "incoming-quotes",
-        label: "Incoming quotes",
-        icon: MessageSquare,
-      },
-      {
-        id: "listing",
-        label: "List on NICE",
-        icon: ClipboardCheck,
-      },
-      {
-        id: "products",
-        label: "My Listings",
-        icon: Package,
-      },
+      { id: "incoming", label: "Incoming bookings", icon: SquareCheckBig },
+      { id: "incoming-quotes", label: "Incoming quotes", icon: MessageSquare },
+      { id: "listing", label: "List on NICE", icon: ClipboardCheck },
+      { id: "sell", label: "Upload & photos", icon: ImagePlus },
+      { id: "products", label: "My Listings", icon: Package },
     );
   }
     if (roles?.includes("admin")) {
@@ -5043,7 +5019,21 @@ export default function NiceDashboard({
                     onKeyDown={(e) => {
                       if (e.key === "Escape") setQuery("");
                     }}
-                    placeholder={view === "incoming-quotes" ? "Search quotes" : view === "tasks" || view === "incoming" ? "Search bookings" : view === "calendar" ? "Search events" : view === "moderation" || view === "products" ? "Search listings" : view === "dashboard" ? "Search marketplace" : "Search"}
+                    placeholder={
+                      view === "incoming-quotes"
+                        ? "Search quotes"
+                        : view === "tasks" || view === "incoming"
+                          ? "Search bookings"
+                          : view === "calendar"
+                            ? "Search events"
+                            : view === "moderation" || view === "products" || view === "sell"
+                              ? "Search listings"
+                              : view === "checkout"
+                                ? "Search payments"
+                                : view === "dashboard"
+                                  ? "Search marketplace"
+                                  : "Search"
+                    }
                     className="h-11 w-full rounded-full border-0 bg-card pl-11 pr-4 text-[15px] text-foreground outline-none placeholder:text-[var(--fy-faint)] focus-visible:shadow-[0_0_0_3px_var(--muted),0_0_0_5px_var(--fy-600)] sm:h-12 sm:pl-12 [&::-webkit-search-cancel-button]:hidden"
                   />
                 </form>
@@ -5192,6 +5182,10 @@ export default function NiceDashboard({
                     <CalendarView q={q} people={people} today={today} weekStart={weekStart} />
                   ) : view === "listing" ? (
                     <ListingApplicationView onToast={say} onUserRefresh={onRefreshUser} />
+                  ) : view === "sell" ? (
+                    <InlineMarketplaceStudio onToast={say} />
+                  ) : view === "checkout" ? (
+                    <EscrowPaystackCheckout userName={userName} userEmail={userEmail} onToast={say} />
                   ) : view === "approvals" ? (
                       <AdminApprovalsView onToast={say} />
                   ) : view === "moderation" ? (

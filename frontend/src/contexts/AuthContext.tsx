@@ -8,7 +8,7 @@ import type { RoleName, User } from '@/types';
 interface AuthContextValue {
   user: User | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string, options?: { redirect?: boolean }) => Promise<User>;
   register: (input: {
     email: string;
     password: string;
@@ -48,11 +48,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refreshUser]);
 
   const login = useCallback(
-    async (email: string, password: string) => {
+    async (email: string, password: string, options?: { redirect?: boolean }) => {
       const { user: u, token } = await apiLogin(email, password);
       setToken(token);
       setUser(u);
-      router.push('/dashboard');
+      if (options?.redirect !== false) router.push('/dashboard');
+      return u;
     },
     [router]
   );

@@ -9,7 +9,7 @@ const db = require('../src/config/db');
 async function main() {
   const email = (process.env.ADMIN_EMAIL || '').toLowerCase();
   const password = process.env.ADMIN_PASSWORD || '';
-  const fullName = process.env.ADMIN_NAME || 'NICE Admin';
+  const fullName = process.env.ADMIN_NAME || 'OGUN NICE Admin';
 
   if (!email || password.length < 8) {
     console.error('Set ADMIN_EMAIL and ADMIN_PASSWORD (at least 8 characters).');

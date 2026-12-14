@@ -80,7 +80,7 @@ async function register(req, res) {
           phone,
           email.toLowerCase(),
           vendor.cac_number || null,
-          'Pending admin approval — application submitted via NICE registration.',
+          'Pending admin approval — application submitted via OGUN NICE registration.',
           JSON.stringify(applicationDetails),
         ]
       );

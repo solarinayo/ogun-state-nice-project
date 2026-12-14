@@ -1,4 +1,4 @@
-# NICE - Nigeria Innovation Cluster Exchange (Ogun Cluster)
+# OGUN NICE — Nigeria Innovation Cluster Exchange (Ogun State)
 
 One platform, two marketplaces on a single login: **Equipment Rental** and **Raw Materials**.
 
@@ -8,13 +8,19 @@ One platform, two marketplaces on a single login: **Equipment Rental** and **Raw
 | API | Node.js, Express | `backend/` |
 | Database | PostgreSQL on [Neon](https://neon.tech) (or local Postgres) | `backend/database/`, `neon.ts` |
 
-Start with these docs: [`docs/HOW-TO-RUN.md`](docs/HOW-TO-RUN.md) (**how to run the system**), [`docs/PROJECT-STATUS.md`](docs/PROJECT-STATUS.md) (**done vs remaining** vs the 5-day plan), [`docs/TASKS.md`](docs/TASKS.md) (who builds what), [`docs/WORKFLOW.md`](docs/WORKFLOW.md) (branches, PRs, merging), [`docs/api-documentation.md`](docs/api-documentation.md) (API contract).
+Planning, runbooks, and the task tracker live **outside git** (local `docs/` and your shared Google Sheet).
 
-**Demo logins** (after `npm run db:seed-demo`): [Admin](http://localhost:3000/login/admin) · [Customer](http://localhost:3000/login/customer) · [Vendor](http://localhost:3000/login/vendor) — details in [`docs/HOW-TO-RUN.md`](docs/HOW-TO-RUN.md).
+**Demo logins** (after `npm run db:seed-demo`):
+
+| Role | URL | Email | Password |
+|------|-----|-------|----------|
+| Admin | [/login/admin](http://localhost:3000/login/admin) | `admin@nice.demo` | `NiceAdmin1!` |
+| Customer | [/login/customer](http://localhost:3000/login/customer) | `customer@nice.demo` | `NiceCustomer1!` |
+| Vendor | [/login/vendor](http://localhost:3000/login/vendor) | `vendor@nice.demo` | `NiceVendor1!` |
+
+Do not use these passwords in production.
 
 ## Run it locally
-
-> Full step-by-step: **[`docs/HOW-TO-RUN.md`](docs/HOW-TO-RUN.md)**
 
 You need Node.js 20+ and either a Neon project or local PostgreSQL 14+.
 
@@ -82,7 +88,6 @@ Checks before every PR: `npm run typecheck` and `npm run build`.
 ```
 ogun-nice-project/
   README.md  .env.example  .gitignore
-  docs/            requirements, architecture, database design, API contract, tasks, workflow
   frontend/src/    app/ components/ features/ services/ lib/ hooks/ types/
   backend/
     src/           routes, controllers, middleware, config, utils

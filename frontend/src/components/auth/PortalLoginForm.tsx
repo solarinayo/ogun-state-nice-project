@@ -1,10 +1,13 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { ArrowLeft, LogIn } from 'lucide-react';
 import { useState } from 'react';
 import { PortalAuthLayout } from '@/components/auth/PortalAuthLayout';
+import { PortalSuccessModal } from '@/components/auth/PortalSuccessModal';
 import { getAuthErrorMessage, useAuth } from '@/contexts/AuthContext';
+import type { User } from '@/types';
 import type { LoginPersonaConfig } from '@/lib/login-personas';
 
 const DEFAULT_SIDE = {
@@ -41,9 +44,11 @@ export function PortalLoginScreen({
   persona?: LoginPersonaConfig;
   showHub?: boolean;
 }) {
+  const router = useRouter();
   const { login } = useAuth();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [signedInUser, setSignedInUser] = useState<User | null>(null);
 
   const side = persona ? PERSONA_SIDE[persona.id] ?? DEFAULT_SIDE : DEFAULT_SIDE;
 
@@ -59,7 +64,8 @@ export function PortalLoginScreen({
     }
     setSubmitting(true);
     try {
-      await login(email, password);
+      const user = await login(email, password, { redirect: false });
+      setSignedInUser(user);
     } catch (err) {
       setError(getAuthErrorMessage(err));
     } finally {
@@ -67,8 +73,23 @@ export function PortalLoginScreen({
     }
   };
 
+  const firstName = signedInUser?.full_name?.trim().split(/\s+/)[0] ?? 'there';
+
   return (
     <PortalAuthLayout side={side}>
+      <PortalSuccessModal
+        open={signedInUser !== null}
+        title="You’re signed in"
+        message={
+          signedInUser?.status === 'pending'
+            ? `Welcome back, ${firstName}. Your account is pending approval — you can still open your dashboard.`
+            : `Welcome back, ${firstName}. Your OGUN NICE dashboard is ready.`
+        }
+        onAction={() => {
+          setSignedInUser(null);
+          router.push('/dashboard');
+        }}
+      />
       {persona ? (
         <Link href="/login" className="portal-back">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />

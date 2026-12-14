@@ -14,9 +14,9 @@ export default function Navbar() {
             aria-hidden="true"
             className="grid h-8 w-8 flex-none place-items-center rounded-lg bg-brand-600 text-sm text-white"
           >
-            N
+            O
           </span>
-          <span className="tracking-tight">NICE</span>
+          <span className="tracking-tight">OGUN NICE</span>
         </Link>
 
         <nav className="hidden items-center gap-6 text-sm font-medium text-slate-600 md:flex">

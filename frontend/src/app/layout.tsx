@@ -10,12 +10,12 @@ const plusJakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: 'NICE - Equipment Rental and Raw Materials Marketplace',
+  title: 'OGUN NICE — Equipment Rental & Raw Materials Marketplace',
   description:
-    'Rent construction equipment and source raw materials from verified businesses in the Ogun cluster.',
+    'Rent construction equipment and source raw materials from verified businesses in the Ogun State innovation cluster.',
 };
 
-export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#188046' };
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#0AA516' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

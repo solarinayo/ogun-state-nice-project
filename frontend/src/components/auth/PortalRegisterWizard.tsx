@@ -11,7 +11,13 @@ import {
   SupplierMaterialFields,
   VendorBusinessFields,
 } from '@/components/auth/PortalRegisterStepFields';
-import { formatRoles, PortalRoleCards } from '@/components/auth/PortalRoleCards';
+import {
+  formatRoles,
+  PortalMarketCards,
+  PortalRoleModeCards,
+  rolesFromPicker,
+  type MarketId,
+} from '@/components/auth/PortalRoleCards';
 import { getAuthErrorMessage, useAuth } from '@/contexts/AuthContext';
 import {
   buildOnboardingPayload,
@@ -25,10 +31,9 @@ import {
 import type { RoleName } from '@/types';
 
 const REGISTER_SIDE = {
-  kicker: 'JOIN NICE',
+  kicker: 'JOIN OGUN NICE',
   title: 'Register on the Ogun cluster.',
-  support:
-    'Choose how you use equipment and materials. We collect role-specific details so admins can verify businesses and keep sites safe before listings go live.',
+  support: 'Pick equipment and/or materials, then tell us if you list, rent, supply, or buy.',
 };
 
 function onboardingReviewLines(roles: RoleName[], onboarding: OnboardingDraft): { label: string; value: string }[] {
@@ -69,12 +74,25 @@ function onboardingReviewLines(roles: RoleName[], onboarding: OnboardingDraft): 
 
 export function PortalRegisterWizard() {
   const { register } = useAuth();
-  const [roles, setRoles] = useState<RoleName[]>(['equipment_owner']);
+  const [markets, setMarkets] = useState<MarketId[]>(['equipment']);
+  const [equipmentModes, setEquipmentModes] = useState<Extract<RoleName, 'equipment_owner' | 'renter'>[]>([
+    'equipment_owner',
+  ]);
+  const [materialModes, setMaterialModes] = useState<Extract<RoleName, 'supplier' | 'buyer'>[]>([]);
+  const roles = useMemo(
+    () => rolesFromPicker(markets, equipmentModes, materialModes),
+    [markets, equipmentModes, materialModes]
+  );
   const steps = useMemo(() => buildRegisterSteps(roles), [roles]);
-  const [step, setStep] = useState<RegisterStepId>('roles');
+  const [step, setStep] = useState<RegisterStepId>('markets');
 
   useEffect(() => {
-    if (!steps.includes(step)) setStep(steps[Math.max(0, steps.length - 1)] ?? 'roles');
+    if (!markets.includes('equipment')) setEquipmentModes([]);
+    if (!markets.includes('materials')) setMaterialModes([]);
+  }, [markets]);
+
+  useEffect(() => {
+    if (!steps.includes(step)) setStep(steps[Math.max(0, steps.length - 1)] ?? 'markets');
   }, [steps, step]);
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
@@ -100,8 +118,8 @@ export function PortalRegisterWizard() {
   const onSubmit = async () => {
     setError(null);
     if (roles.length === 0) {
-      setError('Choose at least one role.');
-      setStep('roles');
+      setError('Choose equipment and/or materials and a role for each.');
+      setStep('role_modes');
       return;
     }
     setSubmitting(true);
@@ -121,7 +139,18 @@ export function PortalRegisterWizard() {
     }
   };
 
-  const canContinue = stepCanContinue(step, roles, phone, fullName, onboarding, email, password);
+  const canContinue = stepCanContinue(
+    step,
+    roles,
+    phone,
+    fullName,
+    onboarding,
+    email,
+    password,
+    markets,
+    equipmentModes,
+    materialModes
+  );
 
   const setVendor = (patch: Partial<OnboardingDraft['vendor']>) =>
     setOnboarding((d) => ({ ...d, vendor: { ...d.vendor, ...patch } }));
@@ -130,14 +159,32 @@ export function PortalRegisterWizard() {
     <PortalAuthLayout side={REGISTER_SIDE}>
       <PortalProgress label={STEP_LABELS[step]} index={stepIndex} total={steps.length} />
 
-      {step === 'roles' ? (
+      {step === 'markets' ? (
         <>
-          <h2 className="portal-step-title">How will you use NICE?</h2>
-          <p className="portal-step-sub">
-            Select all that apply. Next steps ask for details admins need before you can list, rent, or buy on the
-            cluster.
-          </p>
-          <PortalRoleCards value={roles} onChange={setRoles} />
+          <h2 className="portal-step-title">Equipment or materials?</h2>
+          <p className="portal-step-sub">Start with the marketplace you need. You can pick both.</p>
+          <PortalMarketCards value={markets} onChange={setMarkets} />
+          <button type="button" className="portal-btn-primary" disabled={!canContinue} onClick={goNext}>
+            Continue <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </>
+      ) : null}
+
+      {step === 'role_modes' ? (
+        <>
+          <button type="button" className="portal-back" onClick={() => setStep('markets')}>
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Back
+          </button>
+          <h2 className="portal-step-title">Your role</h2>
+          <p className="portal-step-sub">Choose how you will use each market you selected.</p>
+          <PortalRoleModeCards
+            markets={markets}
+            equipmentRoles={equipmentModes}
+            materialRoles={materialModes}
+            onEquipmentRoles={setEquipmentModes}
+            onMaterialRoles={setMaterialModes}
+          />
           <button type="button" className="portal-btn-primary" disabled={!canContinue} onClick={goNext}>
             Continue <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -150,10 +197,8 @@ export function PortalRegisterWizard() {
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Back
           </button>
-          <h2 className="portal-step-title">Primary contact</h2>
-          <p className="portal-step-sub">
-            Account owner details for bookings, quotations, and safety outreach from cluster admins.
-          </p>
+          <h2 className="portal-step-title">Contact</h2>
+          <p className="portal-step-sub">Name and phone for bookings and safety contact.</p>
           <div className="portal-field">
             <label htmlFor="full_name">Full name</label>
             <input
@@ -176,7 +221,7 @@ export function PortalRegisterWizard() {
               placeholder="+234 803 …"
               required
             />
-            <p className="portal-field-hint">Required — used for booking confirmations and site safety contact.</p>
+            <p className="portal-field-hint">Required for confirmations and site safety.</p>
           </div>
           <button type="button" className="portal-btn-primary" disabled={!canContinue} onClick={goNext}>
             Continue <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -302,18 +347,15 @@ export function PortalRegisterWizard() {
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Back
           </button>
-          <h2 className="portal-step-title">Ready to register?</h2>
-          <p className="portal-step-sub">
-            Your account stays <strong>pending</strong> until an admin approves your application. Equipment and material
-            listings remain hidden until then.
-          </p>
+          <h2 className="portal-step-title">Review</h2>
+          <p className="portal-step-sub">Account stays pending until admin approves. Listings unlock after approval.</p>
           <ul className="portal-review-list">
             <li>
               <div>
                 <dt>Roles</dt>
                 <dd>{formatRoles(roles)}</dd>
               </div>
-              <button type="button" className="portal-review-edit" onClick={() => setStep('roles')}>
+              <button type="button" className="portal-review-edit" onClick={() => setStep('role_modes')}>
                 Edit
               </button>
             </li>

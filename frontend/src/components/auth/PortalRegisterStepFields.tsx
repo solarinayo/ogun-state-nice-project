@@ -21,12 +21,7 @@ export function VendorBusinessFields({
   return (
     <>
       <h2 className="portal-step-title">{headline}</h2>
-      <p className="portal-step-sub">
-        Admin reviews this before your business can publish equipment or material listings on the cluster.
-      </p>
-      <div className="portal-callout">
-        Use your registered <strong>brand or trading name</strong> — it appears on listings after approval.
-      </div>
+      <p className="portal-step-sub">Brand and location for admin verification before you list.</p>
       <div className="portal-field">
         <label htmlFor="business_name">Brand / business name</label>
         <input
@@ -75,7 +70,7 @@ export function VendorBusinessFields({
           onChange={(e) => onChange({ cac_number: e.target.value })}
           placeholder="RC number if registered"
         />
-        <p className="portal-field-hint">Helps admins verify legitimate operators faster.</p>
+        <p className="portal-field-hint">Optional — speeds up verification.</p>
       </div>
     </>
   );
@@ -94,11 +89,8 @@ export function OwnerEquipmentFields({
 
   return (
     <>
-      <h2 className="portal-step-title">Equipment you plan to list</h2>
-      <p className="portal-step-sub">
-        Tell us what machines you operate. Listings stay <strong>hidden</strong> until an admin approves your
-        application.
-      </p>
+      <h2 className="portal-step-title">Your machines</h2>
+      <p className="portal-step-sub">What you will list. Hidden until admin approves.</p>
       <PortalChipSelect
         label="Machine types (pick all that apply)"
         options={EQUIPMENT_MACHINE_OPTIONS}
@@ -160,9 +152,7 @@ export function SupplierMaterialFields({
   return (
     <>
       <h2 className="portal-step-title">Materials you supply</h2>
-      <p className="portal-step-sub">
-        Quotation tools unlock after admin approval. Buyers only see verified suppliers on the cluster.
-      </p>
+      <p className="portal-step-sub">Categories you sell. Quotes unlock after approval.</p>
       <PortalChipSelect
         label="Material categories"
         options={MATERIAL_CATEGORY_OPTIONS}
@@ -203,10 +193,8 @@ export function RenterSafetyFields({
 
   return (
     <>
-      <h2 className="portal-step-title">How you will rent equipment</h2>
-      <p className="portal-step-sub">
-        For everyone&apos;s safety, renters share site details and emergency contacts before booking heavy machines.
-      </p>
+      <h2 className="portal-step-title">Rental &amp; site safety</h2>
+      <p className="portal-step-sub">Site details and emergency contact for safe hires.</p>
       <div className="portal-field">
         <label htmlFor="renter_org">Company or project name</label>
         <input
@@ -295,7 +283,7 @@ export function RenterSafetyFields({
       </div>
       <PortalCheck id="renter_safety" checked={r.safety_ack} onChange={(safety_ack) => patch({ safety_ack })}>
         I will follow owner instructions, keep exclusion zones marked, and not operate equipment I am not certified to
-        use. NICE may suspend accounts for unsafe site behaviour.
+        use. OGUN NICE may suspend accounts for unsafe site behaviour.
       </PortalCheck>
     </>
   );
@@ -313,8 +301,8 @@ export function BuyerProcurementFields({
 
   return (
     <>
-      <h2 className="portal-step-title">Material procurement</h2>
-      <p className="portal-step-sub">Help suppliers quote accurately and deliver safely to your site.</p>
+      <h2 className="portal-step-title">Buying materials</h2>
+      <p className="portal-step-sub">Project site and what you need quoted.</p>
       <div className="portal-field">
         <label htmlFor="buyer_org">Company or project name</label>
         <input

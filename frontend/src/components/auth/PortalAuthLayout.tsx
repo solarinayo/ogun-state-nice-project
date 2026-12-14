@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import '@/styles/portal-auth.css';
+import { APP_DISPLAY_NAME, APP_LEGAL_NAME } from '@/lib/brand';
 
 export type PortalAuthSideProps = {
   kicker?: string;
@@ -18,24 +19,24 @@ export function PortalAuthLayout({
 
   return (
     <div className="portal-auth-wrap">
-      <aside className="portal-auth-side" aria-label="About NICE">
+      <aside className="portal-auth-side" aria-label={`About ${APP_DISPLAY_NAME}`}>
         <div>
           <div className="portal-auth-logo" aria-hidden="true">
-            <span className="portal-auth-logo-mark">N</span>
-            NICE
+            <span className="portal-auth-logo-mark">O</span>
+            {APP_DISPLAY_NAME}
           </div>
           {side.kicker ? <p className="portal-auth-kicker">{side.kicker}</p> : null}
           <h1>{side.title}</h1>
           <p className="portal-auth-support">{side.support}</p>
         </div>
-        <p className="portal-auth-copy">© {year} Nigeria Innovation Cluster Exchange — Ogun Cluster</p>
+        <p className="portal-auth-copy">© {year} {APP_LEGAL_NAME}</p>
       </aside>
 
       <div className="portal-auth-panel">
         <div className="portal-panel-inner">
           <div className="portal-auth-logo portal-mobile-logo" aria-hidden="true">
-            <span className="portal-auth-logo-mark">N</span>
-            NICE
+            <span className="portal-auth-logo-mark">O</span>
+            {APP_DISPLAY_NAME}
           </div>
           {children}
         </div>

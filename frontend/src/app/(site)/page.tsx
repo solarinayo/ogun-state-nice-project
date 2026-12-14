@@ -35,9 +35,10 @@ function CategoryGrid({ title, items, href }: { title: string; items: string[]; 
 export default function HomePage() {
   return (
     <>
-      <section className="bg-brand-900 text-white">
+      <section className="bg-gradient-to-br from-brand-700 via-brand-800 to-brand-900 text-white">
         <div className="container-page py-16 sm:py-24">
-          <h1 className="max-w-2xl text-3xl font-extrabold leading-tight sm:text-5xl">
+          <p className="text-sm font-bold uppercase tracking-[0.14em] text-ogun-warm">OGUN NICE</p>
+          <h1 className="mt-3 max-w-2xl text-3xl font-extrabold leading-tight sm:text-5xl">
             Rent equipment. Source raw materials. One platform.
           </h1>
           <p className="mt-4 max-w-xl text-brand-100">
@@ -45,7 +46,7 @@ export default function HomePage() {
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <Link href="/equipment" className="btn bg-white text-brand-900 hover:bg-brand-50">Find Equipment</Link>
-            <Link href="/materials" className="btn bg-accent-500 text-white hover:bg-accent-600">Source Raw Materials</Link>
+            <Link href="/materials" className="btn bg-ogun-warm text-brand-900 hover:brightness-95">Source Raw Materials</Link>
           </div>
         </div>
       </section>

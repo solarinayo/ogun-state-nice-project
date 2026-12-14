@@ -10,7 +10,8 @@
     --card-foreground: 222 47% 11%;
     --muted: 210 40% 96%;
     --muted-foreground: 215 16% 47%;
-    --primary: 152 69% 31%;
+  /* #0AA516 bright leaf green */
+    --primary: 125 89% 34%;
     --primary-foreground: 0 0% 100%;
     --border: 214 32% 91%;
   }
