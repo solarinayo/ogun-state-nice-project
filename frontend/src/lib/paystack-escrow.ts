@@ -1,7 +1,11 @@
 /**
  * Paystack + OGUN NICE escrow (client helpers).
- * Production: initialize on backend, verify webhook, release escrow from admin/job.
+ * Prefers server initialize + Paystack inline iframe (popup, not redirect).
  */
+
+import { resolveCheckoutEmail } from '@/lib/checkout-email';
+import { getToken } from '@/services/api';
+import { initializePaystackEscrow } from '@/services/payments';
 
 export type EscrowPurpose = 'equipment_booking' | 'material_order';
 
@@ -51,11 +55,12 @@ declare global {
   interface Window {
     PaystackPop?: {
       setup: (opts: {
-        key: string;
-        email: string;
-        amount: number;
+        key?: string;
+        access_code?: string;
+        email?: string;
+        amount?: number;
         currency?: string;
-        ref: string;
+        ref?: string;
         metadata?: Record<string, unknown>;
         callback: (response: { reference: string }) => void;
         onClose: () => void;
@@ -83,34 +88,25 @@ function loadPaystackScript() {
   return scriptPromise;
 }
 
-/** Open Paystack inline popup; funds marked as held in OGUN NICE escrow after success. */
-export async function openPaystackEscrow(input: EscrowCheckoutInput): Promise<EscrowReceipt> {
-  const key = paystackPublicKey();
-  if (!key) return runPaystackEscrowDemo(input);
+type PaystackSetupOpts = Parameters<NonNullable<Window['PaystackPop']>['setup']>[0];
 
-  await loadPaystackScript();
-  if (!window.PaystackPop) throw new Error('Paystack unavailable');
-
-  const amountKobo = Math.round(input.amountNgn * 100);
-
+function openPaystackPopup(
+  setup: Omit<PaystackSetupOpts, 'callback' | 'onClose'>,
+  input: EscrowCheckoutInput,
+  paystackReference: string,
+): Promise<EscrowReceipt> {
   return new Promise((resolve, reject) => {
-    const handler = window.PaystackPop!.setup({
-      key,
-      email: input.email,
-      amount: amountKobo,
-      currency: 'NGN',
-      ref: input.reference,
-      metadata: {
-        custom_fields: [
-          { display_name: 'Escrow', variable_name: 'escrow', value: 'ogun_nice' },
-          { display_name: 'Item', variable_name: 'item', value: input.itemTitle },
-        ],
-      },
+    if (!window.PaystackPop) {
+      reject(new Error('Paystack unavailable'));
+      return;
+    }
+    const handler = window.PaystackPop.setup({
+      ...setup,
       callback: (response) => {
         resolve({
           ...input,
           paidAt: new Date().toISOString(),
-          paystackReference: response.reference,
+          paystackReference: response.reference || paystackReference,
           escrowId: `esc_${input.reference}`,
           status: 'held',
         });
@@ -119,4 +115,54 @@ export async function openPaystackEscrow(input: EscrowCheckoutInput): Promise<Es
     });
     handler.openIframe();
   });
+}
+
+/** Open Paystack inline popup; funds marked as held in OGUN NICE escrow after success. */
+export async function openPaystackEscrow(input: EscrowCheckoutInput): Promise<EscrowReceipt> {
+  const normalized: EscrowCheckoutInput = {
+    ...input,
+    email: resolveCheckoutEmail(input.email),
+  };
+  const key = paystackPublicKey();
+  if (!key && !getToken()) return runPaystackEscrowDemo(normalized);
+
+  await loadPaystackScript();
+  if (!window.PaystackPop) throw new Error('Paystack unavailable');
+
+  if (getToken()) {
+    try {
+      const init = await initializePaystackEscrow({
+        email: normalized.email,
+        amountNgn: normalized.amountNgn,
+        reference: normalized.reference,
+        purpose: normalized.purpose,
+        itemTitle: normalized.itemTitle,
+        vendorName: normalized.vendorName,
+      });
+      return openPaystackPopup({ access_code: init.access_code }, normalized, init.reference);
+    } catch {
+      /* fall through to client-only inline when server keys are missing */
+    }
+  }
+
+  if (!key) return runPaystackEscrowDemo(normalized);
+
+  const amountKobo = Math.round(normalized.amountNgn * 100);
+  return openPaystackPopup(
+    {
+      key,
+      email: normalized.email,
+      amount: amountKobo,
+      currency: 'NGN',
+      ref: normalized.reference,
+      metadata: {
+        custom_fields: [
+          { display_name: 'Escrow', variable_name: 'escrow', value: 'ogun_nice' },
+          { display_name: 'Item', variable_name: 'item', value: normalized.itemTitle },
+        ],
+      },
+    },
+    normalized,
+    normalized.reference,
+  );
 }

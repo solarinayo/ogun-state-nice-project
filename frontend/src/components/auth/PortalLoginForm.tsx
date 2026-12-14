@@ -5,10 +5,10 @@ import { useRouter } from 'next/navigation';
 import { ArrowLeft, LogIn } from 'lucide-react';
 import { useState } from 'react';
 import { PortalAuthLayout } from '@/components/auth/PortalAuthLayout';
-import { PortalSuccessModal } from '@/components/auth/PortalSuccessModal';
 import { getAuthErrorMessage, useAuth } from '@/contexts/AuthContext';
-import type { User } from '@/types';
 import type { LoginPersonaConfig } from '@/lib/login-personas';
+import { useLocale } from '@/contexts/LocaleContext';
+import { LanguageSwitcher } from '@/components/marketplace/LanguageSwitcher';
 
 const DEFAULT_SIDE = {
   kicker: 'OGUN CLUSTER',
@@ -48,8 +48,8 @@ export function PortalLoginScreen({
   const { login } = useAuth();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [signedInUser, setSignedInUser] = useState<User | null>(null);
 
+  const { t } = useLocale();
   const side = persona ? PERSONA_SIDE[persona.id] ?? DEFAULT_SIDE : DEFAULT_SIDE;
 
   const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -64,36 +64,21 @@ export function PortalLoginScreen({
     }
     setSubmitting(true);
     try {
-      const user = await login(email, password, { redirect: false });
-      setSignedInUser(user);
+      await login(email, password, { redirect: false });
+      router.replace('/dashboard');
     } catch (err) {
       setError(getAuthErrorMessage(err));
-    } finally {
       setSubmitting(false);
     }
   };
 
-  const firstName = signedInUser?.full_name?.trim().split(/\s+/)[0] ?? 'there';
-
   return (
     <PortalAuthLayout side={side}>
-      <PortalSuccessModal
-        open={signedInUser !== null}
-        title="You’re signed in"
-        message={
-          signedInUser?.status === 'pending'
-            ? `Welcome back, ${firstName}. Your account is pending approval — you can still open your dashboard.`
-            : `Welcome back, ${firstName}. Your OGUN NICE dashboard is ready.`
-        }
-        onAction={() => {
-          setSignedInUser(null);
-          router.push('/dashboard');
-        }}
-      />
+      <LanguageSwitcher className="mb-4" />
       {persona ? (
         <Link href="/login" className="portal-back">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          All sign-in options
+          {t('auth.allOptions')}
         </Link>
       ) : null}
 
@@ -105,23 +90,23 @@ export function PortalLoginScreen({
       {showHub ? (
         <div className="portal-hub-grid">
           <Link href="/login/customer" className="portal-hub-link">
-            <strong>Customer</strong>
-            <span>Rent equipment · buy materials</span>
+            <strong>{t('auth.customer')}</strong>
+            <span>{t('auth.rentBuy')}</span>
           </Link>
           <Link href="/login/vendor" className="portal-hub-link">
-            <strong>Vendor</strong>
-            <span>Equipment owner · material supplier</span>
+            <strong>{t('auth.vendor')}</strong>
+            <span>{t('auth.listServe')}</span>
           </Link>
           <Link href="/login/admin" className="portal-hub-link">
-            <strong>Admin</strong>
-            <span>Approvals and cluster operations</span>
+            <strong>{t('auth.admin')}</strong>
+            <span>{t('auth.approvals')}</span>
           </Link>
         </div>
       ) : null}
 
       {showHub ? (
         <p className="portal-field-hint" style={{ marginTop: 20, textAlign: 'center' }}>
-          Or sign in with your email
+          {t('auth.orEmail')}
         </p>
       ) : null}
 
@@ -163,12 +148,13 @@ export function PortalLoginScreen({
         ) : null}
         <button type="submit" className="portal-btn-primary" disabled={submitting}>
           <LogIn className="h-4 w-4" aria-hidden="true" />
-          {submitting ? 'Signing in…' : 'Sign in'}
+          {submitting ? t('auth.signingIn') : t('auth.signIn')}
         </button>
       </form>
 
       <p className="portal-footer-link">
-        No account? <Link href="/register">Register your business</Link>
+        {t('auth.noAccount')}{' '}
+        <Link href="/register">{t('auth.register')}</Link>
       </p>
     </PortalAuthLayout>
   );

@@ -14,6 +14,16 @@
     --primary: 125 89% 34%;
     --primary-foreground: 0 0% 100%;
     --border: 214 32% 91%;
+    --secondary: 125 35% 94%;
+    --secondary-foreground: 125 45% 18%;
+  }
+
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
   }
 
   body {

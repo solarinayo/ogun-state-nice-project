@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e8eefd"/><stop offset="100%" stop-color="#cfd6f7"/></linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#sky)"/>
+  <text x="40" y="56" font-family="system-ui,sans-serif" font-size="28" font-weight="700" fill="#15492D">Demo — Forklift</text>
+  <rect x="280" y="280" width="200" height="100" rx="12" fill="#0AA516"/>
+  <rect x="480" y="200" width="40" height="200" fill="#15492D"/>
+  <rect x="520" y="260" width="120" height="16" fill="#15492D"/>
+  <rect x="520" y="300" width="120" height="16" fill="#15492D"/>
+  <circle cx="320" cy="410" r="42" fill="#333"/><circle cx="420" cy="410" r="42" fill="#333"/>
+  <text x="40" y="560" font-family="system-ui,sans-serif" font-size="18" fill="#15492D" opacity="0.7">OGUN NICE · Manufacturing &amp; industrial</text>
+</svg>

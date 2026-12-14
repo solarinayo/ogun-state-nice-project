@@ -6,6 +6,8 @@ const ctrl = require('../controllers/admin.controller');
 router.use(authenticate, requireRole('admin'));
 
 router.get('/counts', asyncHandler(ctrl.dashboardCounts));
+router.get('/users', asyncHandler(ctrl.listUsers));
+router.patch('/users/:userId', asyncHandler(ctrl.reviewUser));
 router.get('/applications', asyncHandler(ctrl.listApplications));
 router.patch('/applications/:userId', asyncHandler(ctrl.reviewApplication));
 

@@ -1,7 +1,8 @@
 'use client';
 
 /**
- * OGUN NICE marketplace dashboard.
+ * OGUN NICE marketplace dashboard — full Fernly board (7 pages).
+ * Overview, Bookings kanban, Calendar, Analytics, Vendors, Profile, Help.
  */
 import {
   useEffect,
@@ -48,7 +49,7 @@ import {
   LayoutDashboard,
   LifeBuoy,
   LogOut,
-  Lock,
+  MapPin,
   MessageSquare,
   Moon,
   Palette,
@@ -61,6 +62,7 @@ import {
   Square,
   SquareCheckBig,
   Sun,
+  Truck,
   UserPlus,
   UserRound,
   Users,
@@ -73,9 +75,27 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { AdminApprovalsView } from "@/components/dashboard/AdminApprovalsView";
+import { AdminUsersView } from "@/components/dashboard/AdminUsersView";
 import { EscrowPaystackCheckout } from "@/components/dashboard/EscrowPaystackCheckout";
-import { InlineMarketplaceStudio } from "@/components/dashboard/InlineMarketplaceStudio";
+import {
+  MarketplaceBookingFlow,
+  SEED_TRACKED,
+  type TrackedBooking,
+} from "@/components/dashboard/MarketplaceBookingFlow";
+import { TrackingView } from "@/components/dashboard/TrackingView";
+import { nextFulfillmentStatus } from "@/lib/fulfillment-status";
+import { CLUSTER_VERTICALS } from "@/lib/cluster-verticals";
+import { useLocale } from "@/contexts/LocaleContext";
+import { LanguageSwitcher } from "@/components/marketplace/LanguageSwitcher";
+import { OfferCarousel } from "@/components/ui/offer-carousel";
+import { MARKETPLACE_OFFERS } from "@/lib/marketplace-offers";
+import {
+  InlineMarketplaceStudio,
+  type ListingDraft,
+} from "@/components/dashboard/InlineMarketplaceStudio";
+import type { ListingKind } from "@/lib/demo-assets";
 import { ListingApplicationView } from "@/components/dashboard/ListingApplicationView";
+import { MobileDockNav } from "@/components/dashboard/MobileDockNav";
 import { adminCounts, isListingVendor } from "@/services/application";
 import type { RoleName } from "@/types";
 
@@ -85,6 +105,7 @@ type FullView = "analytics" | "team" | "help";
 export type NiceBoardView =
   | "dashboard"
   | "tasks"
+  | "marketplace"
   | "quotations"
   | "orders"
   | "calendar"
@@ -523,112 +544,45 @@ interface NavItem {
   full?: boolean;
 }
 
-/** Primary marketplace board navigation groups. */
-const NAV_GROUPS: { id: string; label: string; items: NavItem[] }[] = [
-  {
-    id: "menu",
-    label: "Marketplace",
-    items: [
-      { id: "dashboard", label: "Overview", icon: LayoutDashboard },
-      { id: "tasks", label: "Bookings", icon: SquareCheckBig },
-      { id: "calendar", label: "Calendar", icon: CalendarDays },
-      { id: "analytics", label: "Analytics", icon: ChartNoAxesColumn, full: true },
-      { id: "team", label: "Vendors", icon: Users, full: true },
-    ],
-  },
-  {
-    id: "general",
-    label: "General",
-    items: [
-      { id: "settings", label: "Profile", icon: Settings },
-      { id: "help", label: "Help", icon: LifeBuoy, full: true },
-    ],
-  },
-];
-const NAV: NavItem[] = NAV_GROUPS.flatMap((g) => g.items);
+/** Slim role-based sidebar — only what each persona needs day to day. */
+function navGroupsForRoles(
+  roles: RoleName[] | undefined,
+  tr: (key: string) => string,
+): { id: string; label: string; items: NavItem[] }[] {
+  const main: NavItem[] = [{ id: "dashboard", label: tr("nav.overview"), icon: LayoutDashboard }];
 
-function navGroupsForRoles(roles?: RoleName[]) {
-  const marketplace: NavItem[] = NAV_GROUPS[0].items.filter((item) => item.id === "dashboard");
-
-  if (roles?.some((role) => role === "renter" || role === "buyer")) {
-    marketplace.push(
-      { id: "tasks", label: "Bookings", icon: SquareCheckBig },
-      { id: "quotations", label: "My Quotations", icon: MessageSquare },
-      { id: "orders", label: "My Orders", icon: Package },
-      { id: "checkout", label: "Pay (escrow)", icon: CreditCard },
+  if (roles?.includes("admin")) {
+    main.push(
+      { id: "approvals", label: tr("nav.verifyVendors"), icon: Shield },
+      { id: "moderation", label: tr("nav.listingsMod"), icon: ClipboardCheck },
+      { id: "users", label: tr("nav.users"), icon: Users },
+    );
+  } else if (roles && isListingVendor(roles)) {
+    main.push(
+      { id: "incoming", label: tr("nav.bookings"), icon: SquareCheckBig },
+      { id: "orders", label: tr("nav.orders"), icon: Activity },
+      { id: "incoming-quotes", label: tr("nav.messages"), icon: MessageSquare },
+      { id: "products", label: tr("nav.myListings"), icon: Package },
+      { id: "sell", label: tr("nav.createListing"), icon: ImagePlus },
+      { id: "listing", label: tr("nav.application"), icon: ClipboardCheck },
+    );
+  } else {
+    main.push(
+      { id: "tasks", label: tr("nav.bookings"), icon: Truck },
+      { id: "marketplace", label: tr("nav.marketplace"), icon: Package },
+      { id: "orders", label: tr("nav.tracking"), icon: Activity },
     );
   }
 
-  if (roles && isListingVendor(roles)) {
-    marketplace.push(
-      { id: "incoming", label: "Incoming bookings", icon: SquareCheckBig },
-      { id: "incoming-quotes", label: "Incoming quotes", icon: MessageSquare },
-      { id: "listing", label: "List on NICE", icon: ClipboardCheck },
-      { id: "sell", label: "Upload & photos", icon: ImagePlus },
-      { id: "products", label: "My Listings", icon: Package },
-    );
-  }
-    if (roles?.includes("admin")) {
-    marketplace.push(
-      {
-        id: "approvals",
-        label: "Approvals",
-        icon: Shield,
-      },
-      {
-        id: "moderation",
-        label: "Listing moderation",
-        icon: ClipboardCheck,
-      },
-      {
-        id: "users",
-        label: "Users",
-        icon: Users,
-      },
-    );
-  }
   return [
-    { ...NAV_GROUPS[0], items: marketplace },
-    NAV_GROUPS[1],
+    { id: "menu", label: tr("nav.menu"), items: main },
+    {
+      id: "account",
+      label: tr("nav.account"),
+      items: [{ id: "settings", label: tr("nav.profile"), icon: Settings }],
+    },
   ];
 }
-
-/** What each full-template page holds, taken from the template's own markup. */
-const FULL: Record<FullView, { title: string; sub: string; points: string[] }> = {
-  analytics: {
-    title: "Equipment analytics",
-    sub: "Utilization, demand, and marketplace KPIs — coming soon.",
-    points: [
-      "Fleet utilization and idle-time across rented equipment",
-      "Materials demand curves by LGA and project type",
-      "Booking funnel from quote request to confirmed hire",
-      "Exportable reports for cluster administrators",
-    ],
-  },
-  team: {
-    title: "Vendor network",
-    sub: "Verified suppliers and equipment partners in Ogun.",
-    points: [
-      "Vendor cards with equipment categories and response SLA",
-      "KYB status, insurance expiry, and cluster tier",
-      "Open bookings and historical fulfillment score",
-      "Invite verified businesses to the exchange",
-    ],
-  },
-    help: {
-    title: "NICE help center",
-    sub: "Practical guidance for vendors, customers, and administrators.",
-    points: [
-      "Vendors: Complete your business profile and submit your application for approval before listing equipment or materials.",
-      "Vendors: Add accurate listing details, pricing, location, and clear photos. Submitted listings must be approved before appearing on the marketplace.",
-      "Customers: Find available equipment, submit booking requests with start and end dates, and track booking status from My Bookings.",
-      "Customers: Request material quotations by providing the material, quantity, and delivery location. Review supplier responses in My Quotations.",
-      "Administrators: Review vendor applications and business documents. Approve, reject, or request additional information.",
-      "Administrators: Review submitted equipment and material listings and approve or reject them before publication.",
-      "For assistance with an application, booking, quotation, or listing, contact cluster support.",
-    ],
-  },
-};
 
 /* ----------------------------------------------------------------- helpers */
 
@@ -709,6 +663,7 @@ const STYLE = `
   --fy-radius:24px;
   --fy-pop:0 0 0 1px var(--border),0 24px 60px -20px rgb(19 26 21/.35);
   --fy-deep:var(--fy-800);--fy-swirl:color-mix(in srgb,var(--fy-400) 28%,transparent);
+  --fy-card:var(--card);--fy-ink:var(--foreground);--fy-muted:var(--muted-foreground);
   font-family:var(--font-plus-jakarta, ui-sans-serif, system-ui, sans-serif);
   font-size:15px;line-height:1.45;color:var(--foreground);background:var(--background);
   font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;color-scheme:light;
@@ -723,7 +678,13 @@ const STYLE = `
   --fy-amber:#f0b45a;--fy-amber-bg:rgb(240 180 90/.12);--fy-rose:#f39191;--fy-rose-bg:rgb(243 145 145/.12);
   --fy-shadow:0 1px 2px rgb(0 0 0/.3),0 14px 30px -16px rgb(0 0 0/.7);
   --fy-pop:0 0 0 1px var(--border),0 24px 60px -20px rgb(0 0 0/.8);color-scheme:dark;
+  --fy-card:var(--card);--fy-ink:var(--foreground);--fy-muted:var(--muted-foreground);
 }
+.fy-dark .fy-stat-plain{color:var(--foreground)}
+.fy-dark .fy-stat-plain .fy-stat-note{color:var(--muted-foreground)}
+.fy-dark .fy-stat-plain .fy-stat-btn{background:var(--muted);color:var(--foreground)}
+.fy-dark .fy-stat-plain .fy-stat-btn:hover{background:var(--fy-soft)}
+.fy-root input[type=search],.fy-root input:not([type]),.fy-root select,.fy-root textarea{color:var(--foreground);background:var(--card)}
 .fy-root *,.fy-root *::before,.fy-root *::after{box-sizing:border-box}
 .fy-focus:focus-visible{outline:none;box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--fy-600)}
 .fy-focus-in:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--fy-600)}
@@ -744,12 +705,18 @@ const STYLE = `
 .fy-hatch{background:repeating-linear-gradient(-45deg,var(--fy-hatch) 0 2.4px,transparent 2.4px 8px);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--fy-hatch) 35%,transparent)}
 .fy-sw-hatch{background:repeating-linear-gradient(-45deg,var(--fy-hatch) 0 2px,transparent 2px 5px);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--fy-hatch) 40%,transparent)}
 .fy-stem::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:10px;transform:translateX(-50%);background:var(--fy-hatch)}
-.fy-grid{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"s1 s2" "s3 s4" "an an"}
-.fy-side{display:none}
-@media (min-width:768px){.fy-grid{gap:16px}}
+.fy-kpi{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (min-width:768px){.fy-kpi{gap:16px;grid-template-columns:repeat(4,minmax(0,1fr))}}
+.fy-grid{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-areas:"an an" "re re" "pr pr" "tm tm" "pg pg" "tr tr"}
+.fy-side{display:contents}
+@media (min-width:768px){.fy-grid{gap:16px;grid-template-areas:"an an" "re pr" "tm tm" "pg tr"}}
 @media (min-width:1280px){
-.fy-grid{grid-template-columns:repeat(12,minmax(0,1fr));grid-template-areas:"s1 s1 s1 s2 s2 s2 s3 s3 s3 s4 s4 s4" "an an an an an an an an an an an an"}
-.fy-grid{flex:1}
+  .fy-grid{grid-template-columns:repeat(12,minmax(0,1fr));grid-template-areas:
+    "an an an an an an an an an an an an" "re re re re re re re re re sd sd sd" "tm tm tm tm tm pg pg pg pg sd sd sd"}
+  .fy-grid{flex:1}
+  .fy-side{display:flex;flex-direction:column;gap:16px;grid-area:sd;min-width:0}
+  .fy-side>.fy-grow{flex:1}
 }
 .fy-kanban{display:grid;gap:14px;grid-template-columns:repeat(4,84%);align-items:start;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
 .fy-kanban>*{scroll-snap-align:start}
@@ -913,14 +880,17 @@ function RiseTitle({ text, id }: { text: string; id: string }) {
   );
 }
 
-function ViewHead({ title, sub, id, children }: { title: string; sub: string; id: string; children?: ReactNode }) {
+function ViewHead({ title, sub, id, children }: { title: string; sub?: string; id: string; children?: ReactNode }) {
+  const subtitle = sub?.trim();
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-4 px-1 sm:mb-6 sm:px-0">
       <div>
         <RiseTitle text={title} id={id} />
-        <motion.p variants={fileV} className="mt-1.5 text-muted-foreground">
-          {sub}
-        </motion.p>
+        {subtitle ? (
+          <motion.p variants={fileV} className="mt-1.5 text-muted-foreground">
+            {subtitle}
+          </motion.p>
+        ) : null}
       </div>
       {children ? (
         <motion.div variants={fileV} className="flex w-full flex-wrap gap-3 sm:w-auto [&>*]:flex-1 sm:[&>*]:flex-none">
@@ -975,7 +945,7 @@ function Card({ children, className = "", area, label, lift, as = "section" }: {
       aria-label={label}
       whileHover={lift ? { y: -4, transition: { duration: 0.45, ease: E_OUT } } : undefined}
       style={area ? { gridArea: area } : undefined}
-      className={`relative min-w-0 rounded-[24px] border border-black/[0.04] bg-card p-[18px] shadow-[0_1px_3px_rgba(0,0,0,0.02),var(--fy-shadow)] sm:p-6 ${className}`}
+      className={`relative min-w-0 rounded-[24px] border border-[var(--border)] bg-card p-[18px] text-card-foreground shadow-[var(--fy-shadow)] sm:p-6 ${className}`}
     >
       {children}
     </Comp>
@@ -1030,17 +1000,19 @@ interface Stats {
   pending: number;
 }
 
-function StatCard({ title, value, note, trend, hero, area, onOpen }: { title: string; value: number; note: string; trend?: number; hero?: boolean; area: string; onOpen: () => void }) {
+function StatCard({ title, value, note, trend, hero, area, onOpen }: { title: string; value: number; note: string; trend?: number; hero?: boolean; area?: string; onOpen: () => void }) {
   return (
-    <Card as="article" area={area} lift className={`flex min-h-[150px] flex-col xl:min-h-[164px] ${hero ? "fy-hero" : ""}`}>
+    <Card as="article" area={area} lift className={`flex min-h-[150px] flex-col xl:min-h-[164px] ${hero ? "fy-hero" : "fy-stat-plain text-foreground"}`}>
       <div className="flex items-start justify-between gap-2.5">
         <h2 className="text-[14.5px] font-medium tracking-[-0.015em] sm:text-[16.5px]">{title}</h2>
         <button
           type="button"
           onClick={onOpen}
           aria-label={`Open tasks from ${title}`}
-          className={`fy-focus grid h-[30px] w-[30px] flex-none place-items-center rounded-full transition-[transform,background-color,color] duration-300 [transition-timing-function:cubic-bezier(.22,1,.36,1)] hover:rotate-45 sm:h-[38px] sm:w-[38px] ${
-            hero ? "bg-white text-[var(--fy-950)] hover:bg-[var(--fy-100)]" : "shadow-[inset_0_0_0_1.5px_currentColor] hover:bg-foreground hover:text-card"
+          className={`fy-stat-btn fy-focus grid h-[30px] w-[30px] flex-none place-items-center rounded-full transition-[transform,background-color,color] duration-300 [transition-timing-function:cubic-bezier(.22,1,.36,1)] hover:rotate-45 sm:h-[38px] sm:w-[38px] ${
+            hero
+              ? "bg-white/95 text-[var(--fy-950)] hover:bg-white"
+              : "shadow-[inset_0_0_0_1.5px_var(--fy-line)] hover:bg-[var(--fy-soft)]"
           }`}
         >
           <ArrowUpRight className="h-4 w-4 sm:h-5 sm:w-5" />
@@ -1049,7 +1021,7 @@ function StatCard({ title, value, note, trend, hero, area, onOpen }: { title: st
       <p className="mb-2 mt-auto pt-3 text-[40px] font-semibold leading-none tracking-[-0.04em] sm:text-[48px]">
         <CountUp value={value} />
       </p>
-      <p className={`flex items-center gap-2 text-[11.5px] sm:text-[13px] ${hero ? "text-white/75" : trend === undefined ? "text-[var(--fy-text)]" : "text-muted-foreground"}`}>
+      <p className={`fy-stat-note flex items-center gap-2 text-[11.5px] sm:text-[13px] ${hero ? "text-white/75" : "text-muted-foreground"}`}>
         {trend !== undefined ? (
           <span className="inline-flex items-center gap-px rounded-[5px] px-1 text-[10.5px] leading-4 shadow-[inset_0_0_0_1px_currentColor]">
             {trend}
@@ -1116,8 +1088,8 @@ function BarsCard() {
       aria-labelledby={`${id}-h`}
       className="relative flex min-w-0 flex-col rounded-[24px] bg-card p-[18px] shadow-[var(--fy-shadow)] sm:p-5"
     >
-      <CardTitle id={`${id}-h`}>Attendance this week</CardTitle>
-      <p className="sr-only">Daily attendance completion this week. Hatched bars are planned days with nothing logged yet.</p>
+      <CardTitle id={`${id}-h`}>Marketplace activity</CardTitle>
+      <p className="sr-only">Daily booking completion this week. Hatched bars are planned days with nothing logged yet.</p>
       <ol className="mt-5 grid min-h-[170px] flex-1 grid-cols-7 gap-2 sm:gap-3 xl:min-h-[150px]">
         {BARS.map((bar, i) => (
           <li key={bar.full} className="grid min-w-0 grid-rows-[1fr_auto] gap-2.5">
@@ -1256,123 +1228,146 @@ interface DashProps {
   elapsed: number;
   running: boolean;
   meetingFor: number | null;
-  openCount: number;
-  sprintPct: number;
   onTracker: (a: "toggle" | "stop") => void;
   onMeeting: () => void;
   onDialog: (k: DialogKind) => void;
   onGo: (v: View) => void;
+  onCreateListing: (kind: "equipment" | "material") => void;
+  onStartBooking: (productId?: string, dest?: "tasks" | "marketplace") => void;
   }
 
-function DashboardView({ q, stats, projects, team, today, elapsed, running, meetingFor, openCount, sprintPct, onTracker, onMeeting, onDialog, onGo, userName, userRoles, userStatus, pendingVendorCount, pendingListingsCount, openBookingsCount }: DashProps) {
+function DashboardView({ q, stats, projects, team, today, elapsed, running, meetingFor, onTracker, onMeeting, onDialog, onGo, onCreateListing, onStartBooking, userName, userRoles, pendingVendorCount, pendingListingsCount, openBookingsCount }: DashProps) {
+  const { t } = useLocale();
   const reduce = useReducedMotion();
+  const isCustomer = !!userRoles?.some((role) => role === "renter" || role === "buyer");
+  const isAdmin = !!userRoles?.includes("admin");
   const plist = projects.filter((p) => !q || p.name.toLowerCase().includes(q));
   const tlist = team.filter((m) => !q || `${m.name} ${m.task}`.toLowerCase().includes(q));
   const digits = hms(elapsed).replace(/:/g, "").split("").map(Number);
   const pillCls = { done: "text-[var(--fy-text)] bg-[var(--fy-soft)]", prog: "text-[var(--fy-amber)] bg-[var(--fy-amber-bg)]", pend: "text-[var(--fy-rose)] bg-[var(--fy-rose-bg)]" };
   const pillTxt = { done: "Completed", prog: "In Progress", pend: "Pending" };
   return (
-    <>
-        <ViewHead title={`Welcome back, ${userName}`} sub={`${formatUserRoles(userRoles)} · Account: ${formatAccountStatus(userStatus)} · Equipment rentals, raw materials, and vendor bookings across Ogun State.`} id="fy-h-dashboard">
+    <div className="flex flex-col gap-4 sm:gap-5 [&_>_:first-child]:mb-0">
+      <ViewHead title={`${t("dash.welcome")}, ${userName.split(" ")[0] ?? userName}`} sub={t("dash.sub")} id="fy-h-dashboard">
         {userRoles && isListingVendor(userRoles) ? (
-            <>
-              <Magnetic className="fy-primary" onClick={() => onDialog("equipment")}>
-                <Plus className="h-5 w-5" />
-                New listing
-              </Magnetic>
-              <Magnetic className="fy-ghost" onClick={() => onDialog("material")}>
-                <Plus className="h-5 w-5" />
-                New material
-              </Magnetic>
-              <Magnetic className="fy-ghost hidden" onClick={() => onDialog("member")}>
-                <UserPlus className="h-5 w-5" />
-                Invite vendor
-              </Magnetic>
-            </>
-        ) : null}
-      </ViewHead>
-         {userRoles?.some((role) => role === "renter" || role === "buyer") ? (
-              <section className="grid gap-4 sm:grid-cols-2">
-                <div className="rounded-xl border border-[var(--fy-line)] bg-[var(--fy-card)] p-5">
-                  <h2 className="font-semibold text-[var(--fy-ink)]">
-                    Find equipment
-                  </h2>
-                  <p className="mt-2 text-sm text-[var(--fy-muted)]">
-                    Browse equipment available for hire across Ogun State.
-                  </p>
-                  <span className="mt-4 inline-flex rounded-full bg-[var(--fy-soft)] px-3 py-1 text-xs font-medium text-[var(--fy-muted)]">
-                    Coming soon
-                  </span>
-                </div>
-
-                <div className="rounded-xl border border-[var(--fy-line)] bg-[var(--fy-card)] p-5">
-                  <h2 className="font-semibold text-[var(--fy-ink)]">
-                    Find materials
-                  </h2>
-                  <p className="mt-2 text-sm text-[var(--fy-muted)]">
-                    Discover materials and suppliers across Ogun State.
-                  </p>
-                  <span className="mt-4 inline-flex rounded-full bg-[var(--fy-soft)] px-3 py-1 text-xs font-medium text-[var(--fy-muted)]">
-                    Coming soon
-                  </span>
-                </div>
-              </section>
-            ) : null}
-
-    {userRoles?.some((role) => role === "renter" || role === "buyer") &&
-    !userRoles.includes("admin") ? (
-      <NicePulseCard
-        className="mb-1 lg:hidden"
-        openCount={openCount}
-        sprintPct={sprintPct}
-        onOpenBoard={() => onGo("tasks")}
-      /> ) : null}
-
-      {userRoles?.includes("admin") ? (
-        <>
-          <p className="text-sm text-muted-foreground">
-            Pending vendor applications are live. Listing and booking counts use sample data until GET /admin/stats is connected.
-          </p>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            <div className="rounded-xl border border-[var(--fy-line)] bg-[var(--fy-card)] p-5">
-              <p className="text-sm text-[var(--fy-muted)]">Pending vendor applications</p>
-              <p className="mt-3 text-3xl font-semibold text-[var(--fy-ink)]">
-                {pendingVendorCount === null ? "—" : pendingVendorCount}
-              </p>
-              <p className="mt-2 text-xs text-[var(--fy-muted)]">
-                {pendingVendorCount === null ? "Loading or unavailable" : "Awaiting admin review"}
-              </p>
-            </div>
-            <div className="rounded-xl border border-[var(--fy-line)] bg-[var(--fy-card)] p-5">
-              <p className="text-sm text-[var(--fy-muted)]">Pending listings (sample)</p>
-              <p className="mt-3 text-3xl font-semibold text-[var(--fy-ink)]">{pendingListingsCount}</p>
-              <p className="mt-2 text-xs text-[var(--fy-muted)]">Awaiting moderation</p>
-            </div>
-            <div className="rounded-xl border border-[var(--fy-line)] bg-[var(--fy-card)] p-5">
-              <p className="text-sm text-[var(--fy-muted)]">Open bookings (sample)</p>
-              <p className="mt-3 text-3xl font-semibold text-[var(--fy-ink)]">{openBookingsCount}</p>
-              <p className="mt-2 text-xs text-[var(--fy-muted)]">Pending or accepted sample bookings</p>
-            </div>
-          </div>
-        </>
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          Sample data — these figures are illustrative and are not connected to live marketplace statistics yet.
-        </p>
-      )}
-
-      <div className="fy-grid">
-        {!userRoles?.includes("admin") ? (
           <>
-            <StatCard area="s1" hero title="Active vendors" value={stats.total} note="Verified on marketplace" onOpen={() => onGo("tasks")} />
-            <StatCard area="s2" title="Completed hires" value={stats.ended} note="Closed bookings this month" onOpen={() => onGo("tasks")} />
-            <StatCard area="s3" title="Live bookings" value={stats.running} note="In progress on site" onOpen={() => onGo("tasks")} />
-            <StatCard area="s4" title="Quote queue" value={stats.pending} note="Awaiting vendor response" onOpen={() => onGo("team")} />
+            <Magnetic className="fy-primary" onClick={() => onCreateListing("equipment")}>
+              <Plus className="h-5 w-5" />
+              {t("dash.newListing")}
+            </Magnetic>
+            <Magnetic className="fy-ghost" onClick={() => onCreateListing("material")}>
+              <Plus className="h-5 w-5" />
+              {t("dash.newMaterial")}
+            </Magnetic>
+            <Magnetic className="fy-ghost" onClick={() => onDialog("member")}>
+              <UserPlus className="h-5 w-5" />
+              {t("dash.inviteVendor")}
+            </Magnetic>
+          </>
+        ) : isCustomer ? (
+          <>
+            <Magnetic className="fy-primary" onClick={() => onGo("tasks")}>
+              <Truck className="h-5 w-5" />
+              {t("dash.bookMachines")}
+            </Magnetic>
+            <Magnetic className="fy-ghost" onClick={() => onGo("marketplace")}>
+              <Package className="h-5 w-5" />
+              {t("dash.buyMaterials")}
+            </Magnetic>
           </>
         ) : null}
+      </ViewHead>
+
+      {/* 1) KPIs first */}
+      <div className="fy-kpi">
+        {isAdmin ? (
+          <>
+            <StatCard hero title={t("kpi.pendingVendors")} value={pendingVendorCount ?? 0} note={t("kpi.note.awaitReview")} onOpen={() => onGo("approvals")} />
+            <StatCard title={t("kpi.pendingListings")} value={pendingListingsCount} note={t("kpi.note.awaitMod")} onOpen={() => onGo("moderation")} />
+            <StatCard title={t("kpi.openBookingsPipe")} value={openBookingsCount} note={t("kpi.note.pipeline")} onOpen={() => onGo("tasks")} />
+            <StatCard title={t("kpi.quoteQueue")} value={stats.pending} note={t("kpi.note.awaitVendor")} onOpen={() => onGo("approvals")} />
+          </>
+        ) : userRoles && isListingVendor(userRoles) ? (
+          <>
+            <StatCard hero title={t("kpi.bookingInbox")} value={openBookingsCount} note={t("kpi.note.pendingHire")} onOpen={() => onGo("incoming")} />
+            <StatCard title={t("kpi.paidOrders")} value={stats.running} note={t("kpi.note.escrow")} onOpen={() => onGo("orders")} />
+            <StatCard title={t("kpi.listingsLive")} value={stats.ended} note={t("kpi.note.approvedNice")} onOpen={() => onGo("products")} />
+            <StatCard title={t("kpi.quoteMessages")} value={stats.pending} note={t("kpi.note.replyBuyers")} onOpen={() => onGo("incoming-quotes")} />
+          </>
+        ) : (
+          <>
+            <StatCard hero title={t("kpi.activeVendors")} value={stats.total} trend={5} note={t("kpi.note.verified")} onOpen={() => onGo("marketplace")} />
+            <StatCard title={t("kpi.completedHires")} value={stats.ended} trend={6} note={t("kpi.note.closedMonth")} onOpen={() => onGo("orders")} />
+            <StatCard title={t("kpi.liveBookings")} value={stats.running} trend={2} note={t("kpi.note.onSite")} onOpen={() => onGo("orders")} />
+            <StatCard title={t("kpi.openChats")} value={stats.pending} note={t("kpi.note.askVendors")} onOpen={() => onGo("marketplace")} />
+          </>
+        )}
+      </div>
+
+      {/* 2) Products / marketplace picks next */}
+      {!isAdmin ? (
+        <section className="mt-1 rounded-[24px] border border-[var(--border)] bg-card p-4 shadow-[var(--fy-shadow)] sm:p-5">
+          <h2 className="text-[17px] font-semibold tracking-[-0.02em] text-foreground">{t("dash.clusterFocus")}</h2>
+          <div className="mt-3 grid gap-3 md:grid-cols-3">
+            {CLUSTER_VERTICALS.map((v) => (
+              <motion.article
+                key={v.id}
+                layout
+                className="rounded-[18px] border border-[var(--border)] bg-[color-mix(in_srgb,var(--card)_92%,var(--fy-soft))] p-3.5"
+              >
+                <p className="text-[13px] font-semibold text-[var(--fy-text)]">{v.title}</p>
+                <p className="mt-1 text-[12px] leading-snug text-muted-foreground">{v.tagline}</p>
+              </motion.article>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {isCustomer ? (
+        <section className="mt-1 rounded-[24px] border border-[var(--border)] bg-card p-4 shadow-[var(--fy-shadow)] sm:p-5">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="text-[17px] font-semibold tracking-[-0.02em] text-foreground">{t("dash.featured")}</h2>
+              <p className="mt-1 text-[13.5px] text-muted-foreground">{t("dash.featuredSub")}</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => onGo("tasks")}
+                className="fy-chip fy-focus inline-flex h-9 items-center rounded-full px-3.5 text-[13px] font-semibold text-[var(--fy-text)]"
+              >
+                {t("dash.bookMachines")}
+              </button>
+              <button
+                type="button"
+                onClick={() => onGo("marketplace")}
+                className="fy-primary fy-focus inline-flex h-9 items-center rounded-full px-3.5 text-[13px] font-semibold"
+              >
+                {t("dash.buyMaterials")}
+              </button>
+            </div>
+          </div>
+          <OfferCarousel
+            offers={MARKETPLACE_OFFERS}
+            className="mt-4"
+            onSelectOffer={(offer) => {
+              const id = String(offer.id);
+              const isMaterial =
+                offer.tag.toLowerCase().includes("material") ||
+                id === "granite" ||
+                id === "cement" ||
+                id === "iron-rods";
+              onStartBooking(id, isMaterial ? "marketplace" : "tasks");
+            }}
+          />
+        </section>
+      ) : null}
+
+      {/* 3) Fernly ops board */}
+      <div className="fy-grid">
         <BarsCard />
 
-          <Card area="re" className="hidden" label="Reminders">
+        <Card area="re" className="flex flex-col" label="Reminders">
           <CardTitle>Reminders</CardTitle>
           <p className="mt-5 text-[21px] font-semibold leading-[1.15] tracking-[-0.025em] text-[var(--fy-text)] xl:text-[22px]">Equipment inspection — excavator</p>
           <p className="mb-5 mt-2 text-[14px] text-muted-foreground">
@@ -1401,7 +1396,7 @@ function DashboardView({ q, stats, projects, team, today, elapsed, running, meet
         </Card>
 
         <div className="fy-side">
-          <Card area="pr" className="hidden" label="Marketplace projects">
+          <Card area="pr" className="fy-grow flex flex-col" label="Marketplace projects">
             <div className="flex items-center justify-between gap-3">
               <CardTitle>Marketplace projects</CardTitle>
               <Chip icon={Plus} onClick={() => onDialog("project")}>
@@ -1435,7 +1430,7 @@ function DashboardView({ q, stats, projects, team, today, elapsed, running, meet
             {plist.length === 0 ? <p className="mt-3 text-[13.5px] text-[var(--fy-faint)]">No projects match your search.</p> : null}
           </Card>
 
-          <motion.section variants={cardV} style={{ gridArea: "tr" }} aria-label="Site hours tracker" className="fy-swirl hidden min-h-[200px] flex-col rounded-[24px] border border-black/[0.04] p-[18px] shadow-[0_1px_3px_rgba(0,0,0,0.02),var(--fy-shadow)] sm:p-6">
+          <motion.section variants={cardV} style={{ gridArea: "tr" }} aria-label="Site hours tracker" className="fy-swirl flex min-h-[200px] flex-col rounded-[24px] border border-[var(--border)] p-[18px] shadow-[var(--fy-shadow)] sm:p-6">
             <h2 className="text-[18px] font-medium tracking-[-0.02em]">Site hours tracker</h2>
             <p role="timer" aria-label={`Tracked time ${hms(elapsed)}`} className="mt-auto flex justify-center pt-3 text-center text-[40px] font-semibold tracking-[-0.02em] xl:text-[42px]">
               <span aria-hidden="true" className="flex">
@@ -1476,14 +1471,12 @@ function DashboardView({ q, stats, projects, team, today, elapsed, running, meet
           </motion.section>
         </div>
 
-        <Card area="tm" className="hidden" label="Vendors">
+        <Card area="tm" label="Vendors">
           <div className="flex items-center justify-between gap-3">
             <CardTitle>Vendors</CardTitle>
-            <div className="hidden">
-              <Chip icon={Plus} onClick={() => onDialog("member")}>
-                Invite vendor
-              </Chip>
-            </div>
+            <Chip icon={Plus} onClick={() => onDialog("member")}>
+              Invite vendor
+            </Chip>
           </div>
           <ul className="mt-4 grid gap-3">
             <AnimatePresence initial={false}>
@@ -1506,7 +1499,7 @@ function DashboardView({ q, stats, projects, team, today, elapsed, running, meet
           {tlist.length === 0 ? <p className="mt-3 text-[13.5px] text-[var(--fy-faint)]">No vendors match your search.</p> : null}
         </Card>
 
-        <Card area="pg" className="hidden" label="Booking pipeline">
+        <Card area="pg" className="flex flex-col" label="Booking pipeline">
           <CardTitle>Booking pipeline</CardTitle>
           <Gauge stats={stats} />
           <ul className="mt-5 flex flex-wrap justify-center gap-x-4 gap-y-2 text-[13px] text-muted-foreground">
@@ -1528,14 +1521,24 @@ function DashboardView({ q, stats, projects, team, today, elapsed, running, meet
             </li>
           </ul>
         </Card>
-        </div>
-    </>
+      </div>
+    </div>
   );
 }
 
 /* ---------------------------------------------------------------- my listings view */
 
-function MyListingsView({ q, listings, onEdit }: { q: string; listings: Listing[]; onEdit: (listing: Listing) => void }) {
+function MyListingsView({
+  q,
+  listings,
+  onEdit,
+  onCreateListing,
+}: {
+  q: string;
+  listings: Listing[];
+  onEdit: (listing: Listing) => void;
+  onCreateListing: () => void;
+}) {
   const filteredListings = listings.filter((listing) =>
     `${listing.title} ${listing.type} ${listing.category ?? ""} ${listing.location ?? ""} ${listing.status}`
       .toLowerCase()
@@ -1549,18 +1552,16 @@ function MyListingsView({ q, listings, onEdit }: { q: string; listings: Listing[
 
   return (
     <>
-      <ViewHead
-        title="My Listings"
-        sub="View and track your equipment and material listings."
-        id="my-listings-title"
-      />
+      <ViewHead title="My listings" id="my-listings-title">
+        <Magnetic className="fy-primary" onClick={onCreateListing}>
+          <Plus className="h-5 w-5" />
+          New listing
+        </Magnetic>
+      </ViewHead>
 
       <Card>
         <div className="mb-5">
           <CardTitle>All listings</CardTitle>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Sample listings — illustrative data only, not connected to live listings yet.
-          </p>
         </div>
 
         <div className="grid gap-3">
@@ -1629,9 +1630,6 @@ function AdminListingModerationView({
       <Card>
         <div className="mb-5">
           <CardTitle>Pending listings ({pendingListings.length})</CardTitle>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Sample listings — illustrative data only, not connected to the listing API yet.
-          </p>
         </div>
 
         {pendingListings.length === 0 ? (
@@ -1694,135 +1692,6 @@ function AdminListingModerationView({
     </>
   );
 }
-/* ---------------------------------------------------------------- admin users view */
-
-type AdminUserStatus = "Approved" | "Pending" | "Suspended";
-
-interface AdminUser {
-  id: string;
-  name: string;
-  email: string;
-  status: AdminUserStatus;
-  roles: string[];
-}
-
-// TODO: API B10 — replace sample users with GET /admin/users?status=pending and support pagination.
-const SAMPLE_ADMIN_USERS: AdminUser[] = [
-  {
-    id: "user-1",
-    name: "Adebayo Olumide",
-    email: "adebayo@example.com",
-    status: "Approved",
-    roles: ["Vendor"],
-  },
-  {
-    id: "user-2",
-    name: "Funmi Adeola",
-    email: "funmi@example.com",
-    status: "Pending",
-    roles: ["Customer"],
-  },
-  {
-    id: "user-3",
-    name: "Tunde Bakare",
-    email: "tunde@example.com",
-    status: "Approved",
-    roles: ["Vendor", "Customer"],
-  },
-  {
-    id: "user-4",
-    name: "Chioma Adekunle",
-    email: "chioma@example.com",
-    status: "Approved",
-    roles: ["Admin"],
-  },
-  {
-    id: "user-5",
-    name: "Bisi Ogunleye",
-    email: "bisi@example.com",
-    status: "Suspended",
-    roles: ["Customer"],
-  },
-];
-
-function AdminUsersView({ q }: { q: string }) {
-  const users = SAMPLE_ADMIN_USERS.filter((user) =>
-    `${user.name} ${user.email} ${user.status} ${user.roles.join(" ")}`
-      .toLowerCase()
-      .includes(q.toLowerCase()),
-  );
-
-  return (
-    <>
-      <ViewHead
-        title="Users"
-        sub="View registered NICE users, their account status and roles."
-        id="admin-users-title"
-      />
-
-      <Card className="mt-5">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <CardTitle>All users</CardTitle>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Read-only sample data until the admin users API is available.
-            </p>
-          </div>
-          <span className="rounded-full bg-[#0AA516]/10 px-3 py-1 text-xs font-semibold text-[#0AA516]">
-            {users.length} users
-          </span>
-        </div>
-
-        {users.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-            No users match your search.
-          </p>
-        ) : (
-          <div className="grid gap-3">
-            {users.map((user) => (
-              <article
-                key={user.id}
-                className="flex min-w-0 flex-col gap-3 rounded-xl border border-border p-4 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div className="min-w-0">
-                  <h3 className="break-words text-sm font-semibold">
-                    {user.name}
-                  </h3>
-                  <p className="mt-1 break-all text-sm text-muted-foreground">
-                    {user.email}
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <span
-                    className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                      user.status === "Approved"
-                        ? "bg-green-500/10 text-green-700"
-                        : user.status === "Pending"
-                          ? "bg-amber-500/10 text-amber-700"
-                          : "bg-red-500/10 text-red-700"
-                    }`}
-                  >
-                    {user.status}
-                  </span>
-                  {user.roles.map((role) => (
-                    <span
-                      key={role}
-                      className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground"
-                    >
-                      {role}
-                    </span>
-                  ))}
-                </div>
-              </article>
-            ))}
-          </div>
-        )}
-      </Card>
-    </>
-  );
-}
-
 /* ---------------------------------------------------------------- incoming bookings view */
 
 function IncomingBookingsView({
@@ -1834,7 +1703,14 @@ function IncomingBookingsView({
   bookings: IncomingBooking[];
   onStatusChange: (id: string, status: IncomingBookingStatus) => void;
 }) {
+  const { t } = useLocale();
   const columns: IncomingBookingStatus[] = ["Pending", "Accepted", "Rejected"];
+  const tabLabels: Record<IncomingBookingStatus, string> = {
+    Pending: t("incoming.pending"),
+    Accepted: t("incoming.accepted"),
+    Rejected: t("incoming.rejected"),
+  };
+  const [tab, setTab] = useState<IncomingBookingStatus>("Pending");
 
   const filteredBookings = bookings.filter((booking) =>
     [
@@ -1842,119 +1718,189 @@ function IncomingBookingsView({
       booking.listingTitle,
       booking.listingType,
       booking.location,
+      booking.message,
     ]
       .join(" ")
       .toLowerCase()
       .includes(q.trim().toLowerCase()),
   );
 
-  const statusStyles: Record<IncomingBookingStatus, string> = {
-    Pending: "bg-amber-500/10 text-amber-700",
-    Accepted: "bg-green-500/10 text-green-700",
-    Rejected: "bg-red-500/10 text-red-700",
+  const counts = useMemo(
+    () =>
+      Object.fromEntries(
+        columns.map((status) => [
+          status,
+          filteredBookings.filter((b) => b.status === status).length,
+        ]),
+      ) as Record<IncomingBookingStatus, number>,
+    [filteredBookings, columns],
+  );
+
+  const tabBookings = filteredBookings.filter((b) => b.status === tab);
+
+  const statusUi: Record<
+    IncomingBookingStatus,
+    { pill: string; rail: string; tabOn: string }
+  > = {
+    Pending: {
+      pill: "bg-[#F8BB86]/25 text-[#9a5a12]",
+      rail: "border-l-[#F8BB86]",
+      tabOn: "bg-card text-foreground shadow-sm ring-1 ring-[var(--border)]",
+    },
+    Accepted: {
+      pill: "bg-[#0AA516]/12 text-[#0AA516]",
+      rail: "border-l-[#0AA516]",
+      tabOn: "bg-card text-foreground shadow-sm ring-1 ring-[var(--border)]",
+    },
+    Rejected: {
+      pill: "bg-red-500/10 text-red-700",
+      rail: "border-l-red-400",
+      tabOn: "bg-card text-foreground shadow-sm ring-1 ring-[var(--border)]",
+    },
   };
 
   return (
     <>
-      <ViewHead
-        title="Incoming bookings"
-        sub="Review and manage booking requests for your listings."
-        id="fy-h-incoming"
-      ></ViewHead>
+      <ViewHead title={t("incoming.title")} id="fy-h-incoming" />
 
-      <p className="mb-4 text-sm text-muted-foreground">
-        Sample bookings — illustrative data only, not connected to the booking API yet.
-      </p>
-
-      <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-3">
+      <div
+        className="mb-4 grid grid-cols-3 gap-1.5 rounded-2xl bg-[var(--fy-soft)] p-1"
+        role="tablist"
+        aria-label="Booking status"
+      >
         {columns.map((status) => {
-          const items = filteredBookings.filter(
-            (booking) => booking.status === status,
-          );
-
+          const on = tab === status;
           return (
-            <section key={status} className="min-w-0 rounded-xl border border-border p-3">
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold">{status}</h2>
-                <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusStyles[status]}`}>
-                  {items.length}
-                </span>
-              </div>
-
-              <div className="grid gap-3">
-                {items.length === 0 ? (
-                  <p className="rounded-lg bg-muted/40 p-4 text-center text-sm text-muted-foreground">
-                    No {status.toLowerCase()} bookings.
-                  </p>
-                ) : (
-                  items.map((booking) => (
-                    <article
-                      key={booking.id}
-                      className="min-w-0 rounded-lg border border-border p-3"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-xs text-muted-foreground">
-                          {booking.listingType}
-                        </span>
-                        <span className={`rounded-full px-2 py-1 text-xs font-semibold ${statusStyles[status]}`}>
-                          {status}
-                        </span>
-                      </div>
-
-                      <h3 className="mt-2 break-words text-sm font-semibold">
-                        {booking.listingTitle}
-                      </h3>
-
-                      <dl className="mt-3 grid gap-2 text-sm">
-                        <div>
-                          <dt className="text-xs text-muted-foreground">Customer</dt>
-                          <dd className="break-words">{booking.customerName}</dd>
-                        </div>
-                        <div>
-                          <dt className="text-xs text-muted-foreground">Dates</dt>
-                          <dd>{booking.dates}</dd>
-                        </div>
-                        <div>
-                          <dt className="text-xs text-muted-foreground">Location</dt>
-                          <dd>{booking.location}</dd>
-                        </div>
-                        <div>
-                          <dt className="text-xs text-muted-foreground">Message</dt>
-                          <dd className="break-words">{booking.message}</dd>
-                        </div>
-                      </dl>
-
-                      {status === "Pending" && (
-                        <div className="mt-4 flex flex-wrap gap-2">
-                          <button
-                            type="button"
-                            onClick={() => onStatusChange(booking.id, "Accepted")}
-                            className="rounded-lg bg-[#0AA516] px-3 py-2 text-xs font-semibold text-white hover:bg-[#087f11]"
-                          >
-                            Accept
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onStatusChange(booking.id, "Rejected")}
-                            className="rounded-lg border border-red-500/40 px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-500/10"
-                          >
-                            Reject
-                          </button>
-                        </div>
-                      )}
-                    </article>
-                  ))
-                )}
-              </div>
-            </section>
+            <button
+              key={status}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              onClick={() => setTab(status)}
+              className={`flex min-w-0 flex-col items-center gap-0.5 rounded-xl px-2 py-2.5 text-center transition ${
+                on ? statusUi[status].tabOn : "text-muted-foreground active:opacity-80"
+              }`}
+            >
+              <span className="text-[11px] font-semibold leading-tight">{tabLabels[status]}</span>
+              <span
+                className={`mt-0.5 inline-flex min-w-[1.25rem] items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                  on ? statusUi[status].pill : "bg-black/[0.06] text-muted-foreground"
+                }`}
+              >
+                {counts[status]}
+              </span>
+            </button>
           );
         })}
       </div>
 
-      {filteredBookings.length === 0 && (
-        <p className="mt-4 text-center text-sm text-muted-foreground">
-          No bookings match your search.
-        </p>
+      {tabBookings.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-[var(--fy-line)] bg-[var(--fy-card)] px-4 py-10 text-center">
+          <p className="font-semibold text-[var(--fy-ink)]">No {tab.toLowerCase()} bookings</p>
+          <p className="mt-1 text-sm text-[var(--fy-muted)]">
+            {filteredBookings.length === 0 && q.trim()
+              ? "Try a different search term."
+              : tab === "Pending"
+                ? "New hire requests will show up here."
+                : `Move items from Pending to see them under ${tab.toLowerCase()}.`}
+          </p>
+        </div>
+      ) : (
+        <ul className="grid gap-3">
+          {tabBookings.map((booking) => {
+            const ui = statusUi[booking.status];
+            const initials = booking.customerName
+              .split(" ")
+              .map((p) => p[0])
+              .join("")
+              .slice(0, 2)
+              .toUpperCase();
+            return (
+              <li key={booking.id}>
+                <article
+                  className={`overflow-hidden rounded-2xl border border-[var(--fy-line)] bg-[var(--fy-card)] shadow-[0_6px_20px_-12px_rgba(21,73,45,0.35)] border-l-[4px] ${ui.rail}`}
+                >
+                  <div className="flex gap-3 p-4 pb-3">
+                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[var(--fy-soft)] text-[var(--fy-mark)]">
+                      {booking.listingType === "Equipment" ? (
+                        <SquareCheckBig className="h-5 w-5" strokeWidth={1.75} />
+                      ) : (
+                        <Package className="h-5 w-5" strokeWidth={1.75} />
+                      )}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--fy-muted)]">
+                            {booking.listingType}
+                          </p>
+                          <h3 className="mt-0.5 break-words text-[15px] font-semibold leading-snug text-[var(--fy-ink)]">
+                            {booking.listingTitle}
+                          </h3>
+                        </div>
+                        <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ${ui.pill}`}>
+                          {booking.status}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid gap-2.5 border-t border-[var(--fy-line)]/80 px-4 py-3 text-sm">
+                    <div className="flex items-center gap-2.5">
+                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#15492D]/10 text-[11px] font-bold text-[#15492D]">
+                        {initials}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-[11px] text-[var(--fy-muted)]">{t("incoming.customer")}</p>
+                        <p className="truncate font-medium text-[var(--fy-ink)]">{booking.customerName}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-2.5 text-[var(--fy-ink)]">
+                      <CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-[var(--fy-mark)]" strokeWidth={1.75} />
+                      <div>
+                        <p className="text-[11px] text-[var(--fy-muted)]">{t("incoming.dates")}</p>
+                        <p className="font-medium">{booking.dates}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-2.5">
+                      <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[var(--fy-mark)]" strokeWidth={1.75} />
+                      <div>
+                        <p className="text-[11px] text-[var(--fy-muted)]">{t("incoming.location")}</p>
+                        <p className="font-medium text-[var(--fy-ink)]">{booking.location}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-2.5">
+                      <MessageSquare className="mt-0.5 h-4 w-4 shrink-0 text-[var(--fy-mark)]" strokeWidth={1.75} />
+                      <div className="min-w-0">
+                        <p className="text-[11px] text-[var(--fy-muted)]">{t("incoming.message")}</p>
+                        <p className="break-words text-[var(--fy-ink)]">{booking.message}</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {booking.status === "Pending" ? (
+                    <div className="grid grid-cols-2 gap-2 border-t border-[var(--fy-line)]/80 bg-[var(--fy-soft)]/50 p-3">
+                      <button
+                        type="button"
+                        onClick={() => onStatusChange(booking.id, "Rejected")}
+                        className="fy-focus h-11 rounded-xl border border-red-500/35 bg-[var(--fy-card)] text-sm font-semibold text-red-600 active:bg-red-500/5"
+                      >
+                        {t("incoming.decline")}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onStatusChange(booking.id, "Accepted")}
+                        className="fy-focus h-11 rounded-xl bg-[#0AA516] text-sm font-semibold text-white shadow-[0_8px_20px_-8px_rgba(10,165,22,0.65)] active:brightness-95"
+                      >
+                        {t("incoming.accept")}
+                      </button>
+                    </div>
+                  ) : null}
+                </article>
+              </li>
+            );
+          })}
+        </ul>
       )}
     </>
   );
@@ -1988,14 +1934,10 @@ function IncomingQuotesView({
   return (
     <>
       <ViewHead
-        title="Incoming quotes"
-        sub="Review material requests and send quotations to buyers."
+        title="Messages"
+        sub="Buyer chats about price and delivery — reply like on Jiji."
         id="fy-h-incoming-quotes"
       />
-
-      <p className="mb-4 text-xs text-muted-foreground">
-        Sample requests — live quote requests will be connected through the API.
-      </p>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {filteredQuotes.map((quote) => (
@@ -2058,7 +2000,7 @@ function IncomingQuotesView({
                     }))
                   }
                   rows={3}
-                  placeholder="Enter your quotation or response..."
+                  placeholder="Reply with your price and delivery terms…"
                   className="fy-focus w-full resize-y rounded-xl border border-[var(--border)] bg-card p-3 text-sm"
                 />
                 <button
@@ -2071,7 +2013,7 @@ function IncomingQuotesView({
                   }}
                   className="mt-3 rounded-lg bg-[#0AA516] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#087f11] disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  Send reply
+                  Send message
                 </button>
               </div>
             )}
@@ -2311,10 +2253,6 @@ function CustomerBookingsView({
         Request equipment booking
       </button>
 
-      <div className="rounded-xl border border-[var(--fy-line)] bg-[var(--fy-soft)] px-4 py-3 text-sm text-[var(--fy-muted)]">
-        Sample data — these bookings are examples and are not live requests.
-      </div>
-
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {statuses.map((status) => (
           <div
@@ -2425,10 +2363,6 @@ function CustomerQuotationsView({
         Request material quote
       </button>
 
-      <div className="rounded-xl border border-[var(--fy-line)] bg-[var(--fy-soft)] px-4 py-3 text-sm text-[var(--fy-muted)]">
-        Sample data — these quotations are examples and are not live requests.
-      </div>
-
       <div className="grid grid-cols-3 gap-3">
         {statuses.map((status) => (
           <div
@@ -2525,10 +2459,6 @@ function CustomerOrdersView({
         title="My orders"
         sub="Track your material and equipment orders from creation to delivery."
       />
-
-      <div className="rounded-xl border border-[var(--fy-line)] bg-[var(--fy-soft)] px-4 py-3 text-sm text-[var(--fy-muted)]">
-        Sample data — these orders are examples and are not live transactions.
-      </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
         {statuses.map((status) => (
@@ -3175,7 +3105,8 @@ function Dialog({ title, fields, submit, onClose, onSubmit, showPhotoUpload = fa
     if (hasMissingRequiredField) return;
     onSubmit(vals, photos.map((photo) => photo.file));
   };
-  const inputCls ="w-full min-h-12 rounded-xl border border-[#d1d5db] bg-white px-3 py-3 text-[15px] text-[#111] outline-none focus:border-[#0AA516] focus:ring-2 focus:ring-[#0AA516]/20";
+  const inputCls =
+    "w-full min-h-12 rounded-xl border border-[var(--border)] bg-card px-3 py-3 text-[15px] text-foreground outline-none focus:border-[#0AA516] focus:ring-2 focus:ring-[#0AA516]/30";
 
   const overlay = (
     <motion.div
@@ -3203,7 +3134,7 @@ function Dialog({ title, fields, submit, onClose, onSubmit, showPhotoUpload = fa
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: 10, scale: 0.98, transition: { duration: 0.16 } }}
         transition={{ duration: 0.32, ease: E_OUT }}
-        className="relative z-[1] grid max-h-[90vh] w-full max-w-[420px] gap-4 overflow-y-auto rounded-[24px] border border-black/[0.08] bg-white p-6 text-[#111] shadow-[0_28px_72px_-16px_rgba(0,0,0,0.45)]"
+        className="relative z-[1] grid max-h-[90vh] w-full max-w-[420px] gap-4 overflow-y-auto rounded-[24px] border border-[var(--border)] bg-card p-6 text-card-foreground shadow-[var(--fy-pop)]"
       >
         <div className="flex items-center justify-between">
           <h2 id={`${id}-t`} className="text-[22px] font-semibold tracking-[-0.03em]">
@@ -3213,13 +3144,13 @@ function Dialog({ title, fields, submit, onClose, onSubmit, showPhotoUpload = fa
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="fy-focus grid h-9 w-9 place-items-center rounded-full text-[#666] hover:bg-[#f3f4f6] hover:text-[#111]"
+            className="fy-focus grid h-9 w-9 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
         {fields.map((f) => (
-         <label key={f.name} className="grid gap-1.5 text-[13.5px] font-medium text-[#555]">
+         <label key={f.name} className="grid gap-1.5 text-[13.5px] font-medium text-muted-foreground">
             {f.label}
             {f.type === "select" ? (
               <select
@@ -3265,7 +3196,7 @@ function Dialog({ title, fields, submit, onClose, onSubmit, showPhotoUpload = fa
                 ))}
         {showPhotoUpload ? (
           <section className="grid gap-3">
-            <label className="grid gap-1.5 text-[13.5px] font-medium text-[#555]">
+            <label className="grid gap-1.5 text-[13.5px] font-medium text-muted-foreground">
               Listing photos
               <input
                 type="file"
@@ -3485,6 +3416,7 @@ interface SettingsProps {
 }
 
 function SettingsView({ theme, onTheme, accent, onAccent, weekStart, onWeekStart, profile, onProfile, onToast, onLogout }: SettingsProps) {
+  const { t } = useLocale();
   const [tab, setTab] = useState<SetTab>("profile");
   const [draft, setDraft] = useState<Profile>(profile);
   const [errs, setErrs] = useState<{ name?: string; email?: string }>({});
@@ -3502,7 +3434,7 @@ function SettingsView({ theme, onTheme, accent, onAccent, weekStart, onWeekStart
   }, [saved]);
 
   const onTabKey = (e: ReactKeyboardEvent<HTMLDivElement>) => {
-    const i = SET_TABS.findIndex((t) => t.id === tab);
+    const i = SET_TABS.findIndex((row) => row.id === tab);
     const steps: Record<string, number> = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
     const n = steps[e.key];
     const j = n !== undefined ? (i + n + SET_TABS.length) % SET_TABS.length : e.key === "Home" ? 0 : e.key === "End" ? SET_TABS.length - 1 : -1;
@@ -3540,31 +3472,32 @@ function SettingsView({ theme, onTheme, accent, onAccent, weekStart, onWeekStart
 
   return (
     <>
-      <ViewHead title="Profile" sub="Account, notifications, and marketplace preferences." id="fy-h-settings" />
+      <ViewHead title={t("nav.profile")} sub={t("settings.languageHint")} id="fy-h-settings" />
       <div className="fy-set">
         <Card className="!p-2 sm:!p-2.5 md:self-start" label="Settings sections">
           <div role="tablist" aria-label="Settings sections" onKeyDown={onTabKey} className="grid grid-cols-3 gap-1 md:flex md:flex-col">
-            {SET_TABS.map((t, i) => {
-              const on = t.id === tab;
-              const Icon = t.icon;
+            {SET_TABS.map((tabDef, i) => {
+              const on = tabDef.id === tab;
+              const Icon = tabDef.icon;
+              const tabLabel = t(`settings.tab.${tabDef.id}`);
               return (
                 <button
-                  key={t.id}
+                  key={tabDef.id}
                   ref={(el) => {
                     tabRefs.current[i] = el;
                   }}
                   type="button"
                   role="tab"
-                  id={tabId(t.id)}
+                  id={tabId(tabDef.id)}
                   aria-selected={on}
-                  aria-controls={paneId(t.id)}
+                  aria-controls={paneId(tabDef.id)}
                   tabIndex={on ? 0 : -1}
-                  onClick={() => setTab(t.id)}
+                  onClick={() => setTab(tabDef.id)}
                   className={`fy-focus-in relative flex h-11 min-w-0 items-center justify-center gap-2.5 whitespace-nowrap rounded-full px-2 text-[13.5px] font-medium sm:px-4 sm:text-[14.5px] transition-colors duration-300 md:flex-none md:justify-start ${on ? "text-white" : "text-muted-foreground hover:text-foreground"}`}
                 >
                   {on ? <motion.span layoutId="fy-set-pill" className="fy-primary absolute inset-0 rounded-full" transition={{ type: "spring", bounce: 0, duration: 0.45 }} /> : null}
                   <Icon className="relative hidden h-[18px] w-[18px] flex-none sm:block" strokeWidth={1.9} aria-hidden="true" />
-                  <span className="relative truncate">{t.label}</span>
+                  <span className="relative truncate">{tabLabel}</span>
                 </button>
               );
             })}
@@ -3652,7 +3585,7 @@ function SettingsView({ theme, onTheme, accent, onAccent, weekStart, onWeekStart
                         onClick={onLogout}
                         className="fy-ghost fy-focus h-11 rounded-full px-5 text-[15px] font-medium text-[var(--fy-rose)]"
                       >
-                        Sign out
+                        {t("shell.signOut")}
                       </button>
                     </div>
                   ) : null}
@@ -3680,26 +3613,27 @@ function SettingsView({ theme, onTheme, accent, onAccent, weekStart, onWeekStart
               ) : (
                 <div className="grid gap-7">
                   <div>
-                    <h2 className="text-[20px] font-semibold tracking-[-0.02em]">Appearance</h2>
-                    <p className="mt-0.5 text-[14px] text-muted-foreground">Theme and accent follow NICE cluster green across your workspace.</p>
+                    <h2 className="text-[20px] font-semibold tracking-[-0.02em]">{t("settings.appearance")}</h2>
+                    <p className="mt-0.5 text-[14px] text-muted-foreground">{t("settings.languageHint")}</p>
                   </div>
+                  <LanguageSwitcher className="rounded-2xl border border-[var(--border)] bg-[color-mix(in_srgb,var(--card)_92%,var(--fy-soft))] px-4 py-3" />
                   <Radios<Theme>
-                    label="Theme"
+                    label={t("settings.theme")}
                     value={theme}
                     onChange={onTheme}
                     options={[
-                      { id: "light", label: "Light", icon: Sun },
-                      { id: "dark", label: "Dark", icon: Moon },
+                      { id: "light", label: t("settings.light"), icon: Sun },
+                      { id: "dark", label: t("settings.dark"), icon: Moon },
                     ]}
                   />
-                  <Radios<string> label="Accent" value={accent} onChange={onAccent} options={ACCENTS} />
+                  <Radios<string> label={t("settings.accent")} value={accent} onChange={onAccent} options={ACCENTS} />
                   <Radios<"0" | "1">
-                    label="Week starts on"
+                    label={t("settings.weekStart")}
                     value={String(weekStart)}
                     onChange={(v) => onWeekStart(v === "1" ? 1 : 0)}
                     options={[
-                      { id: "0", label: "Sunday" },
-                      { id: "1", label: "Monday" },
+                      { id: "0", label: t("settings.sunday") },
+                      { id: "1", label: t("settings.monday") },
                     ]}
                   />
                 </div>
@@ -3712,217 +3646,361 @@ function SettingsView({ theme, onTheme, accent, onAccent, weekStart, onWeekStart
   );
 }
 
-/* ------------------------------------------------------- full-template pages */
+/* ------------------------------------------------------- Fernly suite pages */
 
-function Block({ children, className = "" }: { children?: ReactNode; className?: string }) {
-  return <div className={`relative min-w-0 rounded-[14px] bg-card ${className}`}>{children}</div>;
-}
+const ANALYTICS_KPIS = [
+  { label: "Fleet utilization", value: 78, note: "+4% vs last week", hero: true },
+  { label: "On-time hires", value: 91, note: "Confirmed bookings" },
+  { label: "Quote response", value: 64, note: "Avg. hours to reply", suffix: "h" },
+  { label: "Active LGAs", value: 12, note: "Across Ogun cluster" },
+];
 
-function Bone({ className = "" }: { className?: string }) {
-  return <span className={`block rounded-full bg-[var(--border)] ${className}`} />;
-}
+const TOP_VENDORS = [
+  { name: "Tunde Adebayo", tint: "#f6c6c2", score: 96, focus: "Heavy equipment" },
+  { name: "Amina Bello", tint: "#cdeccf", score: 92, focus: "Cement & aggregates" },
+  { name: "Chidi Okafor", tint: "#cfd6f7", score: 88, focus: "Cranes & lifts" },
+  { name: "Funke Hassan", tint: "#f5dfb5", score: 85, focus: "Site logistics" },
+  { name: "Emeka Nwosu", tint: "#e5d3f5", score: 81, focus: "Steel & rebar" },
+  { name: "Sade Okoro", tint: "#c9ebf0", score: 79, focus: "Scaffolding" },
+];
 
-function AnalyticsSketch() {
-  return (
-    <div className="flex flex-1 flex-col gap-2.5">
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => (
-          <Block key={i} className={`p-3 ${i === 0 ? "fy-hero" : ""}`}>
-            <Bone className={`h-2 w-1/2 ${i === 0 ? "bg-[rgb(241_248_243/0.35)]" : ""}`} />
-            <Bone className={`mt-3 h-4 w-1/3 ${i === 0 ? "bg-[rgb(241_248_243/0.7)]" : "bg-[var(--fy-hatch)]"}`} />
-            <svg viewBox="0 0 100 24" preserveAspectRatio="none" className="mt-3 h-5 w-full">
-              <path d={["M0 20 L20 14 L40 16 L60 8 L80 10 L100 3", "M0 16 L20 18 L40 10 L60 12 L80 6 L100 8", "M0 12 L20 10 L40 14 L60 6 L80 8 L100 4", "M0 6 L20 10 L40 8 L60 14 L80 12 L100 16"][i]} fill="none" strokeWidth={2} vectorEffect="non-scaling-stroke" style={{ stroke: i === 0 ? "#f1f8f3" : "var(--fy-600)" }} />
-            </svg>
-          </Block>
-        ))}
-      </div>
-      <div className="grid flex-1 gap-2.5 sm:grid-cols-3">
-        <Block className="flex flex-col p-3 sm:col-span-2">
-          <Bone className="h-2.5 w-1/4" />
-          <svg viewBox="0 0 300 100" preserveAspectRatio="none" className="mt-3 h-[110px] min-h-[110px] w-full flex-1">
-            <path d="M0 80 C40 70 60 40 100 50 S160 20 200 34 S260 10 300 18 V100 H0Z" style={{ fill: "var(--fy-soft)" }} />
-            <path d="M0 70 C40 76 70 60 110 66 S170 50 210 58 S270 46 300 50" fill="none" strokeWidth={2} strokeDasharray="5 5" vectorEffect="non-scaling-stroke" style={{ stroke: "var(--fy-hatch)" }} />
-            <path d="M0 80 C40 70 60 40 100 50 S160 20 200 34 S260 10 300 18" fill="none" strokeWidth={2.5} vectorEffect="non-scaling-stroke" style={{ stroke: "var(--fy-700)" }} />
-          </svg>
-        </Block>
-        <Block className="grid place-items-center p-3">
-          <span className="aspect-square h-auto w-[min(70%,180px)] rounded-full [mask:radial-gradient(circle,transparent_54%,#000_55%)]" style={{ background: "conic-gradient(var(--fy-700) 0 42%,var(--fy-400) 0 68%,var(--fy-strong) 0 84%,var(--border) 0)" }} />
-        </Block>
-      </div>
-      <div className="grid flex-1 gap-2.5 sm:grid-cols-3">
-        <Block className="grid content-center p-3 sm:col-span-2">
-          <div className="fy-heat">
-            {Array.from({ length: 140 }, (_, i) => {
-              const l = (i * 37 + (i % 7) * 11) % 5;
-              return <span key={i} className={`aspect-square rounded-[3px] ${l === 0 ? "bg-[var(--border)]" : ""}`} style={l ? { background: `color-mix(in srgb,var(--fy-700) ${l * 24}%,var(--border))` } : undefined} />;
-            })}
-          </div>
-        </Block>
-        <Block className="grid content-evenly gap-2.5 p-3">
-          {TINTS.slice(0, 6).map((t, i) => (
-            <span key={t} className="flex items-center gap-2">
-              <span className="h-6 w-6 flex-none rounded-full" style={{ background: t }} />
-              <Bone className="h-2 flex-1" />
-              <Bone className={`h-2 w-6 ${i === 0 ? "bg-[var(--fy-600)]" : ""}`} />
-            </span>
-          ))}
-        </Block>
-      </div>
-    </div>
-  );
-}
+const TEAM_FILTERS = [
+  { id: "all", label: "All" },
+  { id: "done", label: "Completed" },
+  { id: "prog", label: "In progress" },
+  { id: "pend", label: "Pending" },
+] as const;
 
-function TeamSketch() {
-  return (
-    <div className="flex flex-1 flex-col gap-2.5">
-      <div className="flex items-center justify-between gap-3">
-        <span className="flex gap-1 rounded-full bg-card p-1">
-          {[0, 1, 2, 3].map((i) => (
-            <span key={i} className={`h-6 rounded-full ${i === 0 ? "fy-primary w-10" : "w-14 bg-[var(--border)]"} ${i > 1 ? "hidden sm:block" : ""}`} />
-          ))}
-        </span>
-        <Bone className="h-2.5 w-16" />
-      </div>
-      <div className="grid flex-1 auto-rows-fr grid-cols-2 gap-2.5 sm:grid-cols-3">
-        {TINTS.map((t, i) => (
-          <Block key={t} className={`grid content-center justify-items-center p-3 pt-4 ${i > 3 ? "hidden sm:grid" : ""}`}>
-            <span className="relative h-11 w-11 rounded-full" style={{ background: t }}>
-              <span className={`absolute bottom-0 right-0 h-3 w-3 rounded-full shadow-[0_0_0_2px_var(--card)] ${i % 3 === 2 ? "bg-[var(--fy-hatch)]" : "bg-[var(--fy-600)]"}`} />
-            </span>
-            <Bone className="mt-3 h-2.5 w-2/3" />
-            <Bone className="mt-2 h-2 w-1/2" />
-            <span className="mt-3 h-2 w-full overflow-hidden rounded-full bg-muted">
-              <span className="block h-full rounded-full bg-[var(--fy-600)]" style={{ width: `${[72, 45, 88, 30, 60, 52][i]}%` }} />
-            </span>
-          </Block>
-        ))}
-      </div>
-    </div>
-  );
-}
+type TeamFilter = (typeof TEAM_FILTERS)[number]["id"];
 
-function HelpSketch() {
-  return (
-    <div className="flex flex-1 flex-col gap-2.5">
-      <Block className="p-4">
-        <Bone className="h-3.5 w-1/3 bg-[var(--fy-hatch)]" />
-        <Bone className="mt-2 h-2 w-1/2" />
-        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {[0, 1, 2, 3].map((i) => (
-            <span key={i} className="flex items-center gap-2 rounded-xl bg-muted p-2.5">
-              <span className="h-7 w-7 flex-none rounded-lg bg-[var(--fy-soft)]" />
-              <span className="grid flex-1 gap-1.5">
-                <Bone className="h-2 w-4/5" />
-                <Bone className="h-1.5 w-1/2" />
-              </span>
-            </span>
-          ))}
-        </div>
-      </Block>
-      <div className="grid flex-1 gap-2.5 sm:grid-cols-3">
-        <Block className="grid content-evenly gap-3 p-4 sm:col-span-2">
-          {[78, 64, 84, 58, 70, 62, 80].map((w, i) => (
-            <span key={i} className="flex items-center gap-3 border-b border-border pb-3 last:border-0 last:pb-0">
-              <span className="h-2.5 rounded-full bg-[var(--border)]" style={{ width: `${w}%` }} />
-              <span className="ml-auto h-5 w-5 flex-none rounded-full shadow-[inset_0_0_0_1.5px_var(--fy-line)]" />
-            </span>
-          ))}
-        </Block>
-        <div className="grid grid-rows-[1fr_auto] gap-2.5">
-          <Block className="grid content-evenly gap-2.5 p-3">
-            {[2, 1, 2, 3, 1, 2].map((n, i) => (
-              <span key={i} className="flex items-center gap-1">
-                {Array.from({ length: n }, (_, k) => (
-                  <span key={k} className="h-5 w-5 rounded-[5px] bg-muted shadow-[inset_0_-1.5px_0_var(--border)]" />
-                ))}
-                <Bone className="ml-auto h-2 w-1/3" />
-              </span>
-            ))}
-          </Block>
-          <div className="fy-swirl grid gap-2 rounded-[14px] p-3.5">
-            <span className="h-6 w-6 rounded-full bg-white" />
-            <span className="h-2.5 w-1/2 rounded-full bg-[rgb(238_246_241/0.7)]" />
-            <span className="h-2 w-3/4 rounded-full bg-[rgb(238_246_241/0.35)]" />
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
+const HELP_TOPICS = [
+  { id: "vendors", label: "Vendors", icon: Users },
+  { id: "customers", label: "Customers", icon: Package },
+  { id: "admins", label: "Admins", icon: Shield },
+  { id: "payments", label: "Payments", icon: CreditCard },
+] as const;
 
-const SKETCH: Record<FullView, () => ReactNode> = {
-  analytics: AnalyticsSketch,
-  team: TeamSketch,
-  help: HelpSketch,
-};
+const HELP_FAQS: { topic: (typeof HELP_TOPICS)[number]["id"]; q: string; a: string }[] = [
+  {
+    topic: "vendors",
+    q: "How do I get approved to list?",
+    a: "Complete your business profile and submit the vendor application. Admins review KYB documents before you can publish equipment or materials.",
+  },
+  {
+    topic: "vendors",
+    q: "Why is my listing still pending?",
+    a: "New listings need moderation. Add clear photos, pricing, location, and specs so reviewers can approve faster.",
+  },
+  {
+    topic: "customers",
+    q: "How do I book equipment?",
+    a: "Open Bookings or search the marketplace, pick dates and site location, then submit a request. Track status from Pending → Accepted → Confirmed.",
+  },
+  {
+    topic: "customers",
+    q: "How do I ask a material price?",
+    a: "Open the product in Bookings and tap Chat vendor — message them like on Jiji about quantity and delivery. When you agree, tap Order to pay with escrow.",
+  },
+  {
+    topic: "admins",
+    q: "Where do I verify vendors?",
+    a: "Use Verify vendors to review applications and business documents. Approve, reject, or request more information.",
+  },
+  {
+    topic: "admins",
+    q: "How does listing moderation work?",
+    a: "Open Listing moderation to approve or reject submitted equipment and material listings before they go live.",
+  },
+  {
+    topic: "payments",
+    q: "What is escrow Pay?",
+    a: "Escrow holds customer funds until hire or delivery is confirmed. Use Pay (escrow) in the workspace to complete checkout with Paystack.",
+  },
+];
 
-const SUITE_LINKS: Record<FullView, { to: string; label: string }[]> = {
-  analytics: [
-    { to: "#", label: "Equipment utilization" },
-    { to: "#", label: "Overview KPIs" },
-    { to: "#", label: "Booking reports" },
-  ],
-  team: [
-    { to: "#", label: "Vendor directory" },
-    { to: "#", label: "KYB queue" },
-    { to: "#", label: "Partner tiers" },
-  ],
-  help: [
-    { to: "#", label: "Booking guide" },
-    { to: "#", label: "Quote workflow" },
-    { to: "#", label: "Cluster FAQ" },
-  ],
-};
-
-function NiceSuiteView({ id }: { id: FullView }) {
-  const page = FULL[id];
-  const nav = NAV.find((n) => n.id === id);
-  const Icon = nav?.icon ?? ChartNoAxesColumn;
-  const Sketch = SKETCH[id];
-  const links = SUITE_LINKS[id];
+function AnalyticsView({ stats, onGo }: { stats: Stats; onGo: (v: View) => void }) {
   return (
     <>
-      <ViewHead title={page.title} sub={page.sub} id={`fy-h-${id}`} />
-      <div className="fy-locked">
-        <Card className="flex flex-col" label={page.title}>
-          <div className="fy-hero relative overflow-hidden rounded-[18px] p-5 sm:p-6">
-            <div className="relative z-[1] flex items-center gap-2.5">
-              <span className="grid h-10 w-10 flex-none place-items-center rounded-[12px] bg-white/15">
-                <Icon className="h-5 w-5" strokeWidth={1.9} aria-hidden="true" />
+      <ViewHead title="Analytics" sub="Utilization, demand, and marketplace KPIs." id="fy-h-analytics">
+        <Magnetic className="fy-ghost" onClick={() => onGo("tasks")}>
+          <SquareCheckBig className="h-5 w-5" />
+          Open bookings
+        </Magnetic>
+      </ViewHead>
+
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {ANALYTICS_KPIS.map((k) => (
+          <Card key={k.label} className={`min-h-[132px] ${k.hero ? "fy-hero" : ""}`} label={k.label}>
+            <p className={`text-[14px] font-medium ${k.hero ? "text-white/85" : "text-muted-foreground"}`}>{k.label}</p>
+            <p className="mt-auto pt-4 text-[36px] font-semibold tracking-[-0.04em]">
+              <CountUp value={k.value} suffix={k.suffix ?? (k.label === "Active LGAs" ? "" : "%")} />
+            </p>
+            <p className={`mt-1 text-[12.5px] ${k.hero ? "text-white/70" : "text-[var(--fy-faint)]"}`}>{k.note}</p>
+          </Card>
+        ))}
+      </div>
+
+      <div className="mt-3 grid gap-3 xl:grid-cols-[minmax(0,1.4fr)_minmax(280px,0.8fr)]">
+        <div className="grid gap-3">
+          <BarsCard />
+          <Card label="Demand trend" className="min-h-[200px]">
+            <CardTitle>Booking demand · 30 days</CardTitle>
+            <svg viewBox="0 0 300 100" preserveAspectRatio="none" className="mt-4 h-[120px] w-full">
+              <path d="M0 80 C40 70 60 40 100 50 S160 20 200 34 S260 10 300 18 V100 H0Z" style={{ fill: "var(--fy-soft)" }} />
+              <path d="M0 70 C40 76 70 60 110 66 S170 50 210 58 S270 46 300 50" fill="none" strokeWidth={2} strokeDasharray="5 5" vectorEffect="non-scaling-stroke" style={{ stroke: "var(--fy-hatch)" }} />
+              <path d="M0 80 C40 70 60 40 100 50 S160 20 200 34 S260 10 300 18" fill="none" strokeWidth={2.5} vectorEffect="non-scaling-stroke" style={{ stroke: "var(--fy-700)" }} />
+            </svg>
+            <p className="mt-2 text-[13px] text-muted-foreground">Solid line = confirmed hires. Dashed = planned demand.</p>
+          </Card>
+        </div>
+
+        <div className="grid gap-3">
+          <Card className="flex flex-col items-center justify-center py-6" label="Pipeline mix">
+            <CardTitle>Pipeline mix</CardTitle>
+            <div className="relative mt-4 grid place-items-center">
+              <span
+                className="aspect-square h-auto w-[min(70%,160px)] rounded-full [mask:radial-gradient(circle,transparent_54%,#000_55%)]"
+                style={{ background: "conic-gradient(var(--fy-700) 0 42%,var(--fy-400) 0 68%,var(--fy-strong) 0 84%,var(--border) 0)" }}
+              />
+              <span className="absolute text-center">
+                <span className="block text-[28px] font-semibold tracking-[-0.04em]">{Math.round((stats.total / Math.max(stats.total + stats.ended, 1)) * 100)}%</span>
+                <span className="text-[11px] text-muted-foreground">Active share</span>
               </span>
-              <span className="text-[13px] font-semibold text-white/90">NICE · Ogun cluster exchange</span>
             </div>
-            <h2 className="relative z-[1] mt-4 text-[26px] leading-[1.15] font-semibold tracking-[-0.03em] sm:text-[30px]">
-              {page.title}
-            </h2>
-            <p className="relative z-[1] mt-2 text-[15px] leading-[1.45] text-white/85">{page.sub}</p>
-          </div>
-          <ul className="mt-5 grid gap-3.5">
-            {page.points.map((pt, i) => (
-              <motion.li key={pt} custom={i} variants={rowV} className="flex gap-3 text-[15.5px] leading-[1.5] font-medium">
-                <span aria-hidden="true" className="mt-[8px] h-2.5 w-2.5 flex-none rounded-full bg-[var(--fy-600)]" />
-                {pt}
-              </motion.li>
-            ))}
-          </ul>
-          <div className="mt-6 flex flex-wrap gap-2">
-            {links.map((link) => (
+          </Card>
+          <Card label="Activity heatmap">
+            <CardTitle>Cluster activity</CardTitle>
+            <div className="fy-heat mt-4">
+              {Array.from({ length: 140 }, (_, i) => {
+                const l = (i * 37 + (i % 7) * 11) % 5;
+                return (
+                  <span
+                    key={i}
+                    className={`aspect-square rounded-[3px] ${l === 0 ? "bg-[var(--border)]" : ""}`}
+                    style={l ? { background: `color-mix(in srgb,var(--fy-700) ${l * 24}%,var(--border))` } : undefined}
+                  />
+                );
+              })}
+            </div>
+          </Card>
+        </div>
+      </div>
+
+      <Card className="mt-3" label="Top vendors">
+        <div className="flex items-center justify-between gap-3">
+          <CardTitle>Top vendors by fulfillment</CardTitle>
+          <Chip icon={ArrowUpRight} onClick={() => onGo("team")}>
+            Directory
+          </Chip>
+        </div>
+        <ul className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {TOP_VENDORS.map((v, i) => (
+            <motion.li key={v.name} custom={i} variants={rowV} className="flex items-center gap-3 rounded-[16px] bg-muted/50 px-3 py-3">
+              <Avatar name={v.name} tint={v.tint} size={40} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[14.5px] font-medium">{v.name}</span>
+                <span className="block truncate text-[12px] text-[var(--fy-faint)]">{v.focus}</span>
+              </span>
+              <span className="text-[13px] font-semibold text-[var(--fy-text)]">{v.score}</span>
+            </motion.li>
+          ))}
+        </ul>
+      </Card>
+    </>
+  );
+}
+
+function TeamView({
+  q,
+  team,
+  onDialog,
+}: {
+  q: string;
+  team: Member[];
+  onDialog: (k: DialogKind) => void;
+}) {
+  const [filter, setFilter] = useState<TeamFilter>("all");
+  const pillCls = { done: "text-[var(--fy-text)] bg-[var(--fy-soft)]", prog: "text-[var(--fy-amber)] bg-[var(--fy-amber-bg)]", pend: "text-[var(--fy-rose)] bg-[var(--fy-rose-bg)]" };
+  const pillTxt = { done: "Completed", prog: "In Progress", pend: "Pending" };
+  const progress = { done: 100, prog: 58, pend: 22 };
+
+  const roster = [
+    ...team,
+    { id: "m5", name: "Emeka Nwosu", tint: "#e5d3f5", task: "Rebar batch QC", state: "prog" as const },
+    { id: "m6", name: "Sade Okoro", tint: "#c9ebf0", task: "Scaffolding return", state: "done" as const },
+    { id: "m7", name: "Ibrahim Musa", tint: "#fde2c4", task: "Low-bed transport", state: "pend" as const },
+    { id: "m8", name: "Ngozi Eze", tint: "#d8eccb", task: "Plant maintenance slot", state: "prog" as const },
+  ];
+
+  const shown = roster.filter((m) => {
+    if (filter !== "all" && m.state !== filter) return false;
+    if (q && !`${m.name} ${m.task}`.toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  return (
+    <>
+      <ViewHead title="Vendors" sub="Verified suppliers and equipment partners in Ogun." id="fy-h-team">
+        <Magnetic className="fy-primary" onClick={() => onDialog("member")}>
+          <UserPlus className="h-5 w-5" />
+          Invite vendor
+        </Magnetic>
+      </ViewHead>
+
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <Seg
+          id="fy-team-filter"
+          label="Filter vendors"
+          value={filter}
+          onChange={setFilter}
+          options={TEAM_FILTERS.map((f) => ({ id: f.id, label: f.label }))}
+        />
+        <p className="text-[13px] text-muted-foreground">{shown.length} partners</p>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <AnimatePresence initial={false}>
+          {shown.map((m, i) => (
+            <motion.article
+              key={m.id}
+              layout
+              custom={i}
+              variants={rowV}
+              exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.2 } }}
+              className="rounded-[22px] border border-[var(--border)] bg-card p-5 shadow-[var(--fy-shadow)]"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <Avatar name={m.name} tint={m.tint} size={48} />
+                <span className={`rounded-md px-2 py-0.5 text-[11px] font-medium shadow-[inset_0_0_0_1px_currentColor] ${pillCls[m.state]}`}>
+                  {pillTxt[m.state]}
+                </span>
+              </div>
+              <h3 className="mt-4 text-[17px] font-semibold tracking-[-0.02em]">
+                <Highlight text={m.name} q={q} />
+              </h3>
+              <p className="mt-1 text-[13.5px] text-muted-foreground">
+                Working on <b className="font-semibold text-foreground">{m.task}</b>
+              </p>
+              <div className="mt-4 h-2 overflow-hidden rounded-full bg-muted">
+                <motion.span
+                  className="block h-full rounded-full bg-[var(--fy-600)]"
+                  initial={{ width: 0 }}
+                  animate={{ width: `${progress[m.state]}%` }}
+                  transition={{ duration: 0.8, ease: E_OUT, delay: 0.1 * i }}
+                />
+              </div>
+              <p className="mt-2 text-[12px] text-[var(--fy-faint)]">{progress[m.state]}% fulfillment score</p>
+            </motion.article>
+          ))}
+        </AnimatePresence>
+      </div>
+      {shown.length === 0 ? <p className="mt-6 text-center text-[14px] text-[var(--fy-faint)]">No vendors match your filters.</p> : null}
+    </>
+  );
+}
+
+function HelpView({ onGo }: { onGo: (v: View) => void }) {
+  const [topic, setTopic] = useState<(typeof HELP_TOPICS)[number]["id"]>("vendors");
+  const [open, setOpen] = useState<string | null>(HELP_FAQS[0]?.q ?? null);
+  const faqs = HELP_FAQS.filter((f) => f.topic === topic);
+
+  return (
+    <>
+      <ViewHead title="Help center" sub="Practical guidance for vendors, customers, and administrators." id="fy-h-help" />
+
+      <Card className="mb-3" label="Help topics">
+        <CardTitle>How can we help?</CardTitle>
+        <p className="mt-1 text-[14px] text-muted-foreground">Pick a topic, then open a guide below.</p>
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {HELP_TOPICS.map((t) => {
+            const Icon = t.icon;
+            const on = topic === t.id;
+            return (
               <button
-                key={link.label}
+                key={t.id}
                 type="button"
-                className="fy-chip fy-focus inline-flex h-10 items-center rounded-full px-4 text-[13.5px] font-semibold text-[var(--fy-text)] transition-colors hover:bg-[var(--fy-soft)]"
+                aria-pressed={on}
+                onClick={() => {
+                  setTopic(t.id);
+                  setOpen(null);
+                }}
+                className={`fy-focus flex items-center gap-2.5 rounded-[14px] p-3 text-left transition-colors ${on ? "bg-[var(--fy-soft)] text-[var(--fy-text)]" : "bg-muted text-muted-foreground hover:text-foreground"}`}
               >
-                {link.label}
+                <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-card shadow-[inset_0_0_0_1px_var(--border)]">
+                  <Icon className="h-4 w-4" strokeWidth={1.9} />
+                </span>
+                <span className="text-[13.5px] font-semibold">{t.label}</span>
               </button>
-            ))}
-          </div>
+            );
+          })}
+        </div>
+      </Card>
+
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(260px,0.7fr)]">
+        <Card label="Guides">
+          <ul className="grid gap-1">
+            {faqs.map((f) => {
+              const isOpen = open === f.q;
+              return (
+                <li key={f.q} className="border-b border-border last:border-0">
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpen(isOpen ? null : f.q)}
+                    className="fy-focus flex w-full items-center gap-3 py-3.5 text-left"
+                  >
+                    <span className="flex-1 text-[15px] font-medium">{f.q}</span>
+                    <ChevronUp className={`h-4 w-4 flex-none text-[var(--fy-faint)] transition-transform ${isOpen ? "" : "rotate-180"}`} />
+                  </button>
+                  <AnimatePresence initial={false}>
+                    {isOpen ? (
+                      <motion.p
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: "auto", opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        className="overflow-hidden pb-3.5 text-[14.5px] leading-[1.5] text-muted-foreground"
+                      >
+                        {f.a}
+                      </motion.p>
+                    ) : null}
+                  </AnimatePresence>
+                </li>
+              );
+            })}
+          </ul>
         </Card>
-        <motion.div variants={cardV} className="relative flex min-w-0 flex-col overflow-hidden rounded-[24px] border border-black/[0.04] bg-card p-3 shadow-[var(--fy-shadow)] sm:p-4">
-          <p className="mb-2 px-1 text-[12px] font-medium uppercase tracking-[0.06em] text-[var(--fy-faint)]">Preview</p>
-          <div className="flex min-h-[280px] flex-col rounded-[16px] bg-[#f3f4f6] p-2.5 sm:min-h-[320px] sm:p-3">
-            <Sketch />
+
+        <div className="grid gap-3 content-start">
+          <Card label="Quick links">
+            <CardTitle>Jump to</CardTitle>
+            <div className="mt-3 grid gap-2">
+              {(
+                [
+                  { v: "tasks" as View, label: "Bookings board" },
+                  { v: "calendar" as View, label: "Calendar" },
+                  { v: "settings" as View, label: "Profile & theme" },
+                ] as const
+              ).map((link) => (
+                <button
+                  key={link.v}
+                  type="button"
+                  onClick={() => onGo(link.v)}
+                  className="fy-chip fy-focus inline-flex h-11 items-center justify-between rounded-full px-4 text-[13.5px] font-semibold text-[var(--fy-text)] transition-colors hover:bg-[var(--fy-soft)]"
+                >
+                  {link.label}
+                  <ArrowUpRight className="h-4 w-4" />
+                </button>
+              ))}
+            </div>
+          </Card>
+          <div className="fy-swirl grid gap-2 rounded-[22px] p-5">
+            <span className="grid h-10 w-10 place-items-center rounded-full bg-white text-[var(--fy-700)]">
+              <LifeBuoy className="h-5 w-5" />
+            </span>
+            <p className="mt-1 text-[18px] font-semibold leading-snug">Still stuck?</p>
+            <p className="text-[13.5px] text-white/75">Contact cluster support for applications, bookings, quotations, or listings.</p>
           </div>
-        </motion.div>
+        </div>
       </div>
     </>
   );
@@ -3986,17 +4064,13 @@ function Sidebar({
   onGo,
   workspaceName,
   openCount,
-  sprintPct,
   navGroups,
-  userRoles,
 }: {
   view: View;
   onGo: (v: View) => void;
   workspaceName: string;
   openCount: number;
-  sprintPct: number;
   navGroups: { id: string; label: string; items: NavItem[] }[];
-  userRoles?: RoleName[];
 }) {
   const reduce = useReducedMotion();
   const [scope, run] = useAnimate<HTMLSpanElement>();
@@ -4007,7 +4081,7 @@ function Sidebar({
     const el = refs.current[view];
     const rail = scope.current;
     if (!el || !rail) return;
-    const y = el.offsetTop + (el.offsetHeight - 40) / 2;
+    const y = el.offsetTop + (el.offsetHeight - 36) / 2;
     if (lastY.current === null || reduce) {
       run(rail, { y, opacity: 1 }, { duration: 0 });
       if (lastY.current === null && !reduce) run(rail, { scaleY: [0, 1] }, { duration: 0.6, delay: 0.45, ease: E_OUT });
@@ -4023,20 +4097,20 @@ function Sidebar({
       initial={{ opacity: 0, x: -24 }}
       animate={{ opacity: 1, x: 0 }}
       transition={{ duration: 0.7, ease: E_OUT }}
-      className="fy-scroll hidden h-full w-[224px] flex-none flex-col overflow-y-auto overscroll-contain rounded-[28px] border border-black/[0.045] bg-white pb-[18px] pt-[22px] shadow-[0_8px_26px_rgba(0,0,0,0.055)] lg:flex xl:w-[252px]"
+      className="fy-scroll hidden h-full w-[196px] max-w-[196px] flex-none flex-col overflow-y-auto overscroll-contain rounded-[22px] border border-[var(--border)] bg-card pb-3 pt-4 text-foreground shadow-[var(--fy-shadow)] lg:flex xl:w-[212px] xl:max-w-[212px]"
     >
-      <div className="flex items-center gap-3 px-[26px]">
-        <Logo className="h-10 w-10 shrink-0 rounded-[12px] border border-[var(--border)] bg-card p-1.5" />
-        <span className="truncate text-[22px] font-semibold tracking-[-0.03em]">{workspaceName}</span>
+      <div className="flex items-center gap-2.5 px-4">
+        <Logo className="h-9 w-9 shrink-0 rounded-[11px] border border-[var(--border)] bg-card p-1.5" />
+        <span className="truncate text-lg font-semibold tracking-[-0.03em]">{workspaceName}</span>
       </div>
-      <div className="relative mt-8">
-        <span ref={scope} aria-hidden="true" className="pointer-events-none absolute left-0 top-0 z-[1] h-10 w-[5px] origin-center rounded-r-md bg-[var(--fy-700)] opacity-0" />
+      <div className="relative mt-4 min-w-0 flex-1">
+        <span ref={scope} aria-hidden="true" className="pointer-events-none absolute left-0 top-0 z-[1] h-9 w-[4px] origin-center rounded-r-md bg-[var(--fy-700)] opacity-0" />
         {navGroups.map((g, gi) => (
-          <nav key={g.id} aria-labelledby={`fy-nav-${g.id}`} className={gi ? "mt-5" : ""}>
-            <p id={`fy-nav-${g.id}`} className="px-7 pb-3 text-xs font-medium uppercase tracking-[0.06em] text-[var(--fy-faint)]">
+          <nav key={g.id} aria-labelledby={`fy-nav-${g.id}`} className={gi ? "mt-4" : ""}>
+            <p id={`fy-nav-${g.id}`} className="px-4 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--fy-faint)]">
               {g.label}
             </p>
-            <ul>
+            <ul className="min-w-0">
               {g.items.map((n) => {
                 const on = n.id === view;
                 const Icon = n.icon;
@@ -4049,11 +4123,11 @@ function Sidebar({
                       type="button"
                       aria-current={on ? "page" : undefined}
                       onClick={() => onGo(n.id)}
-                      className={`fy-focus-in relative flex w-full items-center gap-3.5 px-7 py-2.5 text-left text-[15px] transition-colors duration-200 ${on ? "font-semibold text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                      className={`fy-focus-in relative flex w-full min-w-0 items-center gap-2.5 px-4 py-2 text-left text-[14px] leading-snug transition-colors duration-200 ${on ? "font-semibold text-foreground" : "text-muted-foreground hover:text-foreground"}`}
                     >
-                      <Icon className={`h-[22px] w-[22px] flex-none transition-colors ${on ? "text-[var(--fy-mark)]" : ""}`} strokeWidth={1.7} />
-                      <span className="min-w-0 flex-1 truncate">{n.label}</span>
-                      {n.id === "tasks" ? (
+                      <Icon className={`h-[18px] w-[18px] flex-none transition-colors ${on ? "text-[var(--fy-mark)]" : ""}`} strokeWidth={1.75} />
+                      <span className="min-w-0 flex-1 truncate pr-1">{n.label}</span>
+                      {n.id === "tasks" || n.id === "incoming" ? (
                         <motion.span key={openCount} initial={{ scale: 0.6 }} animate={{ scale: 1 }} transition={{ type: "spring", bounce: 0, duration: 0.45 }} className="ml-auto rounded-md bg-[var(--fy-700)] px-[7px] py-0.5 text-[10.5px] font-semibold text-white">
                           {openCount}
                         </motion.span>
@@ -4065,22 +4139,12 @@ function Sidebar({
             </ul>
           </nav>
         ))}
-              </div>
-      {userRoles?.some((role) => role === "renter" || role === "buyer") &&
-        userRoles.every((role) => role !== "admin") ? (
-        <NicePulseCard
-          className="mx-[18px] mt-auto"
-          openCount={openCount}
-          sprintPct={sprintPct}
-          onOpenBoard={() => onGo("tasks")}
-          buttonLabel="Open bookings"
-        />
-      ) : null}
+      </div>
     </motion.aside>
   );
 }
 
-const PHONE_IDS: View[] = ["dashboard", "tasks", "quotations", "orders", "incoming", "incoming-quotes"];
+const PHONE_IDS: View[] = ["dashboard", "tasks", "marketplace", "orders", "incoming", "products", "approvals", "settings"];
 
 function TabBar({
   view,
@@ -4211,12 +4275,6 @@ function TabBar({
                         >
                           <Icon className={`h-5 w-5 flex-none ${on ? "text-[var(--fy-mark)]" : ""}`} strokeWidth={1.8} />
                           {n.label}
-                          {n.full ? (
-                            <>
-                              <Lock aria-hidden="true" className="ml-auto h-3.5 w-3.5 flex-none text-[var(--fy-faint)] opacity-70" strokeWidth={2} />
-                              <span className="sr-only">, full template page</span>
-                            </>
-                          ) : null}
                         </button>
                       </li>
                     );
@@ -4371,7 +4429,8 @@ export default function NiceDashboard({
   onLogout,
   className = "",
 }: NiceDashboardProps) {
-  const navGroups = useMemo(() => navGroupsForRoles(userRoles), [userRoles]);
+  const { locale, t } = useLocale();
+  const navGroups = useMemo(() => navGroupsForRoles(userRoles, t), [userRoles, locale, t]);
   const [theme, setTheme] = useState<Theme>(themeProp);
   const [accent, setAccent] = useState(accentProp);
   const [weekStart, setWeekStart] = useState<0 | 1>(1);
@@ -4410,6 +4469,8 @@ export default function NiceDashboard({
   const [today] = useState(noon);
   const [view, setView] = useState<View>("dashboard");
   const [query, setQuery] = useState("");
+  const [bookingProductId, setBookingProductId] = useState<string | null>(null);
+  const [trackedBookings, setTrackedBookings] = useState<TrackedBooking[]>(SEED_TRACKED);
   const [tasks, setTasks] = useState<Task[]>(SEED_TASKS);
   // TODO: API B5 — replace sample data with GET /bookings/mine.
   const [customerBookings, setCustomerBookings] = useState<CustomerBooking[]>( SEED_CUSTOMER_BOOKINGS, );
@@ -4448,6 +4509,7 @@ export default function NiceDashboard({
   const [now, setNow] = useState(() => Date.now());
   const [dialog, setDialog] = useState<DialogKind | null>(null);
   const [editingListing, setEditingListing] = useState<Listing | null>(null);
+  const [sellKind, setSellKind] = useState<ListingKind>("equipment");
   const [toast, setToast] = useState<{ id: number; msg: string } | null>(null);
   const [notes, setNotes] = useState<Notice[]>(NOTICES);
   const [tray, setTray] = useState(false);
@@ -4459,6 +4521,15 @@ export default function NiceDashboard({
   const people = useMemo(() => PEOPLE.map((p) => (p.id === ME ? { ...p, name: me } : p)), [me]);
   const q = query.trim().toLowerCase();
   const dark = theme === "dark";
+  useEffect(() => {
+    const bg = dark ? "#0a0e0b" : "#ffffff";
+    document.documentElement.style.colorScheme = dark ? "dark" : "light";
+    document.body.style.backgroundColor = bg;
+    return () => {
+      document.body.style.backgroundColor = "";
+      document.documentElement.style.colorScheme = "";
+    };
+  }, [dark]);
   const openCount = tasks.filter((t) => t.status !== "done").length;
   const sprintPct = Math.round((tasks.filter((t) => t.status === "done").length / Math.max(tasks.length, 1)) * 100);
   const unread = notes.some((n) => n.unread);
@@ -4473,7 +4544,7 @@ export default function NiceDashboard({
 
   adminCounts()
     .then((counts) => {
-      if (active) setPendingVendorCount(counts.pending_applications);
+      if (active) setPendingVendorCount(counts.pending_vendors ?? counts.pending_applications);
     })
     .catch(() => {
       if (active) setPendingVendorCount(null);
@@ -4501,12 +4572,124 @@ export default function NiceDashboard({
 
   const say = (msg: string) => setToast({ id: Date.now(), msg });
 
+  const isVendorUser = !!(userRoles && isListingVendor(userRoles));
+  const isCustomerUser = !!userRoles?.some((role) => role === "renter" || role === "buyer");
+
+  const advanceTracked = (id: string) => {
+    const role = isVendorUser ? "vendor" : "customer";
+    setTrackedBookings((list) =>
+      list.map((item) => {
+        if (item.id !== id) return item;
+        const next = nextFulfillmentStatus(item.status, role);
+        return next ? { ...item, status: next } : item;
+      }),
+    );
+    say(role === "vendor" ? "Order status updated." : "Thanks — escrow can release after completion.");
+  };
+
   const go = (v: View) => {
     setTray(false);
+    if (v === "sell" && v !== view) {
+      setEditingListing(null);
+      setSellKind("equipment");
+    }
     if (v === view) return;
     setView(v);
     boardRef.current?.scrollTo({ top: 0 });
     if (typeof window !== "undefined" && window.matchMedia("(max-width: 1023px)").matches) window.scrollTo({ top: 0 });
+  };
+
+  const openCreateListing = (kind: ListingKind, listing: Listing | null = null) => {
+    setSellKind(kind);
+    setEditingListing(listing);
+    setView("sell");
+    setTray(false);
+    boardRef.current?.scrollTo({ top: 0 });
+  };
+
+  const persistListingFromStudio = (draft: ListingDraft, editId: string | null) => {
+    const title = draft.title.trim();
+    const category = draft.category.trim();
+    const location = draft.location.trim();
+    const description = draft.description.trim();
+    const priceNum = Number(draft.price);
+
+    if (draft.kind === "equipment") {
+      if (!Number.isFinite(priceNum) || priceNum <= 0) {
+        say("Enter a valid price greater than zero.");
+        return;
+      }
+      if (editId) {
+        setListings((current) =>
+          current.map((listing) =>
+            listing.id === editId
+              ? {
+                  ...listing,
+                  title,
+                  category,
+                  pricePerDay: priceNum,
+                  location,
+                  description,
+                  status: "Pending",
+                }
+              : listing,
+          ),
+        );
+        setEditingListing(null);
+      } else {
+        setListings((current) => [
+          {
+            id: `listing-${Date.now()}`,
+            title,
+            type: "Equipment",
+            status: "Pending",
+            category,
+            pricePerDay: priceNum,
+            location,
+            description,
+          },
+          ...current,
+        ]);
+      }
+    } else {
+      if (!Number.isFinite(priceNum) || priceNum <= 0) {
+        say("Enter a valid price greater than zero.");
+        return;
+      }
+      const unit = draft.unit.trim();
+      if (editId) {
+        setListings((current) =>
+          current.map((listing) =>
+            listing.id === editId
+              ? {
+                  ...listing,
+                  title,
+                  category,
+                  unit,
+                  price: priceNum,
+                  location,
+                  status: "Pending",
+                }
+              : listing,
+          ),
+        );
+        setEditingListing(null);
+      } else {
+        setListings((current) => [
+          {
+            id: `listing-${Date.now()}`,
+            title,
+            type: "Material",
+            status: "Pending",
+            category,
+            unit,
+            price: priceNum,
+            location,
+          },
+          ...current,
+        ]);
+      }
+    }
   };
 
   const onTracker = (a: "toggle" | "stop") => {
@@ -4952,7 +5135,7 @@ export default function NiceDashboard({
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className={`fy-root w-full ${dark ? "fy-dark" : ""} ${className}`} style={rootStyle}>
+      <div className={`fy-root min-h-[100dvh] w-full ${dark ? "fy-dark" : ""} ${className}`} style={rootStyle}>
         <style>{STYLE}</style>
         <AnimatePresence>
           {userStatus === "pending" ? (
@@ -4964,9 +5147,7 @@ export default function NiceDashboard({
               className="sticky top-0 z-[80] flex flex-wrap items-center justify-center gap-3 border-b border-amber-200/80 bg-[var(--fy-amber-bg)] px-4 py-3 text-center text-[14px] font-medium text-[var(--fy-amber)]"
             >
               <span>
-                {userRoles && isListingVendor(userRoles)
-                  ? "Complete your listing application and wait for admin approval."
-                  : "Your account is awaiting admin approval."}
+                {userRoles && isListingVendor(userRoles) ? t("shell.pendingVendor") : t("shell.pendingUser")}
               </span>
               {userRoles && isListingVendor(userRoles) ? (
                 <button
@@ -4974,15 +5155,15 @@ export default function NiceDashboard({
                   onClick={() => go("listing")}
                   className="rounded-full bg-[var(--fy-700)] px-3 py-1 text-[12px] font-semibold text-white"
                 >
-                  Open application
+                  {t("shell.openApplication")}
                 </button>
               ) : null}
             </motion.div>
           ) : null}
         </AnimatePresence>
-        <div className="mx-auto flex min-h-[100dvh] w-full max-w-[100rem] gap-[14px] p-2 sm:p-3 lg:h-[100dvh] lg:min-h-0 lg:overflow-hidden lg:p-4">
-          <Sidebar view={view} onGo={go} workspaceName={workspaceName} openCount={openCount} sprintPct={sprintPct} navGroups={navGroups} userRoles={userRoles} />
-          <div className="flex min-w-0 flex-1 flex-col gap-2.5 sm:gap-[14px] lg:min-h-0">
+        <div className="mx-auto flex min-h-[100dvh] w-full max-w-lg flex-col gap-2 p-2 sm:max-w-xl sm:gap-2.5 sm:p-3 lg:max-w-none lg:flex-row lg:gap-4 lg:p-5 xl:gap-5 xl:px-6 lg:h-[100dvh] lg:min-h-0 lg:overflow-hidden">
+          <Sidebar view={view} onGo={go} workspaceName={workspaceName} openCount={openCount} navGroups={navGroups} />
+          <div className="flex min-w-0 flex-1 flex-col gap-2 sm:gap-2.5 lg:min-h-0">
             <motion.header
               initial={{ opacity: 0, y: -14 }}
               animate={{ opacity: 1, y: 0 }}
@@ -4996,17 +5177,17 @@ export default function NiceDashboard({
                   </span>
                   <span className="min-w-0">
                     <span className="block truncate text-[17px] font-semibold tracking-[-0.02em] text-foreground">{workspaceName}</span>
-                    <span className="block truncate text-[11px] font-medium text-muted-foreground">Ogun cluster marketplace</span>
+                    <span className="block truncate text-[11px] font-medium text-muted-foreground">{t("shell.cluster")}</span>
                   </span>
                 </div>
 
                 <form
                   role="search"
-                  className="relative min-w-0 w-full sm:max-w-[400px] sm:flex-1 lg:max-w-[440px]"
+                  className="relative min-w-0 w-full flex-1 lg:max-w-none"
                   onSubmit={(e) => e.preventDefault()}
                 >
                   <label htmlFor="fy-search" className="sr-only">
-                    Search projects, bookings, and vendors
+                    {t("shell.searchPlaceholder")}
                   </label>
                   <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[var(--fy-faint)]" aria-hidden="true" />
                   <input
@@ -5019,26 +5200,13 @@ export default function NiceDashboard({
                     onKeyDown={(e) => {
                       if (e.key === "Escape") setQuery("");
                     }}
-                    placeholder={
-                      view === "incoming-quotes"
-                        ? "Search quotes"
-                        : view === "tasks" || view === "incoming"
-                          ? "Search bookings"
-                          : view === "calendar"
-                            ? "Search events"
-                            : view === "moderation" || view === "products" || view === "sell"
-                              ? "Search listings"
-                              : view === "checkout"
-                                ? "Search payments"
-                                : view === "dashboard"
-                                  ? "Search marketplace"
-                                  : "Search"
-                    }
+                    placeholder={t("shell.searchPlaceholder")}
                     className="h-11 w-full rounded-full border-0 bg-card pl-11 pr-4 text-[15px] text-foreground outline-none placeholder:text-[var(--fy-faint)] focus-visible:shadow-[0_0_0_3px_var(--muted),0_0_0_5px_var(--fy-600)] sm:h-12 sm:pl-12 [&::-webkit-search-cancel-button]:hidden"
                   />
                 </form>
 
                 <div className="flex w-full items-center justify-end gap-1.5 sm:ml-auto sm:w-auto sm:gap-2">
+                  <LanguageSwitcher className="hidden max-w-[min(100%,420px)] flex-wrap justify-end xl:flex" />
                   <motion.button
                     type="button"
                     whileHover={{ y: -2 }}
@@ -5107,8 +5275,8 @@ export default function NiceDashboard({
                       className="fy-focus inline-flex h-11 flex-none items-center gap-2 rounded-full bg-card px-3 text-[13px] font-semibold text-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-[var(--fy-soft)] sm:h-12 sm:px-4 sm:text-[14px]"
                     >
                       <LogOut className="h-[17px] w-[17px] shrink-0 text-[var(--fy-mark)]" strokeWidth={2} aria-hidden="true" />
-                      <span className="hidden sm:inline">Sign out</span>
-                      <span className="sr-only sm:hidden">Sign out</span>
+                      <span className="hidden sm:inline">{t("shell.signOut")}</span>
+                      <span className="sr-only sm:hidden">{t("shell.signOut")}</span>
                     </motion.button>
                   ) : null}
                 </div>
@@ -5121,10 +5289,10 @@ export default function NiceDashboard({
               }}
               layoutScroll
               aria-labelledby={`fy-h-${view}`}
-              className="fy-scroll min-w-0 flex-1 rounded-[24px] bg-transparent px-2.5 pb-28 pt-4 sm:px-3 sm:pt-5 lg:min-h-0 lg:overflow-y-auto lg:px-1 lg:pb-[22px]"
+              className="fy-scroll min-w-0 flex-1 rounded-[24px] bg-transparent px-1 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-3 sm:px-2 sm:pt-4 lg:min-h-0 lg:overflow-y-auto lg:px-2 lg:pb-[22px] xl:px-3"
             >
               <AnimatePresence mode="wait">
-                <motion.div key={view} variants={viewV} initial="hidden" animate="show" exit="exit" className="lg:flex lg:min-h-full lg:flex-col">
+                <motion.div key={view} variants={viewV} initial="hidden" animate="show" exit="exit">
                   {view === "dashboard" ? (
                     <DashboardView
                       q={q}
@@ -5141,17 +5309,61 @@ export default function NiceDashboard({
                       elapsed={elapsed}
                       running={tracker.since !== null}
                       meetingFor={meetingFor}
-                      openCount={openCount}
-                      sprintPct={sprintPct}
                       onTracker={onTracker}
                       onMeeting={onMeeting}
                       onDialog={setDialog}
                       onGo={go}
+                      onCreateListing={(kind) => openCreateListing(kind)}
+                      onStartBooking={(productId, dest = "tasks") => {
+                        setBookingProductId(productId ?? null);
+                        go(dest);
+                      }}
                     />
-                  ) : view === "tasks" ? ( <CustomerBookingsView q={q} bookings={customerBookings} onRequest={() => setDialog("booking-request")} />
-                  ) : view === "quotations" ? ( <CustomerQuotationsView q={q} quotations={customerQuotations} onRequest={() => setDialog("quote-request")} />
-                  ) : view === "orders" ? ( <CustomerOrdersView q={q} orders={customerOrders} />
-                  ) : view === "incoming" ? ( <IncomingBookingsView
+                  ) : view === "tasks" ? (
+                    <MarketplaceBookingFlow
+                      q={q}
+                      mode="equipment"
+                      userName={userName}
+                      userEmail={userEmail}
+                      initialProductId={bookingProductId}
+                      onToast={say}
+                      onConsumedInitial={() => setBookingProductId(null)}
+                      onPaid={(booking) => {
+                        setTrackedBookings((list) => [{ ...booking, customerName: booking.customerName ?? userName }, ...list]);
+                        go("orders");
+                      }}
+                    />
+                  ) : view === "marketplace" ? (
+                    <MarketplaceBookingFlow
+                      q={q}
+                      mode="material"
+                      userName={userName}
+                      userEmail={userEmail}
+                      initialProductId={bookingProductId}
+                      onToast={say}
+                      onConsumedInitial={() => setBookingProductId(null)}
+                      onPaid={(booking) => {
+                        setTrackedBookings((list) => [{ ...booking, customerName: booking.customerName ?? userName }, ...list]);
+                        go("orders");
+                      }}
+                    />
+                  ) : view === "quotations" ? (
+                    <CustomerQuotationsView
+                      q={q}
+                      quotations={customerQuotations}
+                      onRequest={() => setDialog("quote-request")}
+                    />
+                  ) : view === "orders" ? (
+                    <TrackingView
+                      q={q}
+                      items={trackedBookings}
+                      role={isVendorUser ? "vendor" : "customer"}
+                      onAdvance={isVendorUser || isCustomerUser ? advanceTracked : undefined}
+                      onBookMachine={() => go("tasks")}
+                      onShopMaterials={() => go("marketplace")}
+                    />
+                  ) : view === "incoming" ? (
+                    <IncomingBookingsView
                       q={q}
                       bookings={incomingBookings}
                       onStatusChange={(id, status) => {
@@ -5183,35 +5395,48 @@ export default function NiceDashboard({
                   ) : view === "listing" ? (
                     <ListingApplicationView onToast={say} onUserRefresh={onRefreshUser} />
                   ) : view === "sell" ? (
-                    <InlineMarketplaceStudio onToast={say} />
+                    <>
+                      <ViewHead
+                        title={editingListing ? "Edit listing" : "Create listing"}
+                        id="fy-h-sell"
+                      />
+                      <InlineMarketplaceStudio
+                        key={`${sellKind}-${editingListing?.id ?? "new"}`}
+                        compactHeader
+                        initialKind={sellKind}
+                        editListing={editingListing}
+                        onToast={say}
+                        onSaved={persistListingFromStudio}
+                      />
+                    </>
                   ) : view === "checkout" ? (
                     <EscrowPaystackCheckout userName={userName} userEmail={userEmail} onToast={say} />
                   ) : view === "approvals" ? (
-                      <AdminApprovalsView onToast={say} />
+                    <AdminApprovalsView onToast={say} />
                   ) : view === "moderation" ? (
-                      <AdminListingModerationView
-                        q={q}
-                        listings={listings}
-                        onStatusChange={(id, status) => {
-                          // TODO: API B10 — replace mock update with listing moderation API.
-                          setListings((current) =>
-                            current.map((listing) =>
-                              listing.id === id ? { ...listing, status } : listing,
-                            ),
-                          );
-                          say(status === "Approved" ? "Listing approved." : "Listing rejected.");
-                        }}
-                      />
-                    ) : view === "users" ? (
-                    <AdminUsersView q={q} />
-                    ) : view === "products" ? (
+                    <AdminListingModerationView
+                      q={q}
+                      listings={listings}
+                      onStatusChange={(id, status) => {
+                        // TODO: API B10 — replace mock update with listing moderation API.
+                        setListings((current) =>
+                          current.map((listing) =>
+                            listing.id === id ? { ...listing, status } : listing,
+                          ),
+                        );
+                        say(status === "Approved" ? "Listing approved." : "Listing rejected.");
+                      }}
+                    />
+                  ) : view === "users" ? (
+                    <AdminUsersView q={q} onToast={say} />
+                  ) : view === "products" ? (
                     <MyListingsView
                       q={q}
                       listings={listings}
-                      onEdit={(listing) => {
-                        setEditingListing(listing);
-                        setDialog(listing.type === "Equipment" ? "equipment" : "material");
-                      }}
+                      onCreateListing={() => openCreateListing("equipment")}
+                      onEdit={(listing) =>
+                        openCreateListing(listing.type === "Equipment" ? "equipment" : "material", listing)
+                      }
                     />
                   ) : view === "settings" ? (
                     <SettingsView
@@ -5232,8 +5457,12 @@ export default function NiceDashboard({
                       onToast={say}
                       onLogout={onLogout}
                     />
-                  ) : view === "analytics" || view === "team" || view === "help" ? (
-                    <NiceSuiteView id={view} />
+                  ) : view === "analytics" ? (
+                    <AnalyticsView stats={stats} onGo={go} />
+                  ) : view === "team" ? (
+                    <TeamView q={q} team={team} onDialog={setDialog} />
+                  ) : view === "help" ? (
+                    <HelpView onGo={go} />
                   ) : null}
                 </motion.div>
               </AnimatePresence>
@@ -5241,34 +5470,16 @@ export default function NiceDashboard({
           </div>
         </div>
 
-        <TabBar view={view} onGo={go} openCount={openCount} navGroups={navGroups} />
+        <MobileDockNav view={view} onGo={go} openCount={openCount} navGroups={navGroups} />
 
         <AnimatePresence>
-          {dialog ? (
+          {dialog && dialog !== "equipment" && dialog !== "material" ? (
             <Dialog
               key={dialog}
-              title={editingListing ? `Edit ${editingListing.type.toLowerCase()}` : dialogs[dialog].title}
-              submit={editingListing ? "Save changes" : dialogs[dialog].submit}
+              title={dialogs[dialog].title}
+              submit={dialogs[dialog].submit}
               fields={dialogs[dialog].fields}
-              showPhotoUpload={dialog === "equipment" || dialog === "material"}
-              initialValues={
-                editingListing
-                  ? {
-                      title: editingListing.title,
-                      category: editingListing.category ?? "",
-                      pricePerDay: String(editingListing.pricePerDay ?? ""),
-                      description: editingListing.description ?? "",
-                      location: editingListing.location ?? "",
-                      unit: editingListing.unit ?? "",
-                      price: String(editingListing.price ?? ""),
-                      minOrder: String(editingListing.minimumOrderQuantity ?? ""),
-                    }
-                  : undefined
-              }
-              onClose={() => {
-                setDialog(null);
-                setEditingListing(null);
-              }}
+              onClose={() => setDialog(null)}
               onSubmit={(v, photos) => submit(dialog, v, photos)}
             />
           ) : null}

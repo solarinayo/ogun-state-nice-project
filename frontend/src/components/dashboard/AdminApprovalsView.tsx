@@ -81,11 +81,10 @@ export function AdminApprovalsView({ onToast }: { onToast: (msg: string) => void
     <>
       <header className="px-1">
         <h2 id="fy-h-approvals" className="text-[clamp(1.25rem,2.5vw,1.75rem)] font-semibold tracking-[-0.03em]">
-          Vendor approvals
+          Verify vendors
         </h2>
         <p className="mt-1 max-w-2xl text-[14px] text-muted-foreground">
-          Review listing applications from equipment owners and material suppliers. Approving unlocks their account and
-          verified listings.
+          Review business applications, approve accounts, and mark vendors as verified so they can publish listings.
         </p>
       </header>
           <p className="mt-4 text-sm font-medium text-muted-foreground">

@@ -1,6 +1,6 @@
-# How to run NICE (Ogun cluster)
+# How to run OGUN NICE (Ogun cluster)
 
-NICE is one web app + one API + PostgreSQL. Use this guide to run everything locally against **Neon** or **local Postgres**.
+OGUN NICE is one web app + one API + PostgreSQL. Use this guide to run everything locally against **Neon** or **local Postgres**.
 
 ## Prerequisites
 

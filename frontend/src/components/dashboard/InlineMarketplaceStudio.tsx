@@ -6,6 +6,19 @@ import { ImagePlus, Loader2, Package, Truck, Upload, X } from 'lucide-react';
 import { APP_DISPLAY_NAME, OGUN_COLORS } from '@/lib/brand';
 import { DEMO_LISTING_IMAGES, demoImagesFor, type ListingKind } from '@/lib/demo-assets';
 
+export type StudioListingRef = {
+  id: string;
+  type: 'Equipment' | 'Material';
+  title: string;
+  category?: string;
+  location?: string;
+  description?: string;
+  pricePerDay?: number;
+  price?: number;
+  unit?: string;
+  minimumOrderQuantity?: number;
+};
+
 export type ListingImage = { id: string; src: string; name: string; fromDemo: boolean };
 
 export type ListingDraft = {
@@ -22,6 +35,20 @@ export type ListingDraft = {
 const EQUIPMENT_CATEGORIES = ['Excavators', 'Mixers', 'Cranes', 'Generators', 'Other'];
 const MATERIAL_CATEGORIES = ['Cement', 'Sand & granite', 'Steel', 'Blocks', 'Other'];
 
+function draftFromListing(listing: StudioListingRef): ListingDraft {
+  const kind: ListingKind = listing.type === 'Equipment' ? 'equipment' : 'material';
+  return {
+    kind,
+    title: listing.title,
+    category: listing.category ?? (kind === 'equipment' ? EQUIPMENT_CATEGORIES[0] : MATERIAL_CATEGORIES[0]),
+    location: listing.location ?? 'Abeokuta',
+    description: listing.description ?? '',
+    price: String(kind === 'equipment' ? (listing.pricePerDay ?? '') : (listing.price ?? '')),
+    unit: listing.unit ?? (kind === 'material' ? 'tonne' : 'day'),
+    images: [],
+  };
+}
+
 function emptyDraft(kind: ListingKind): ListingDraft {
   return {
     kind,
@@ -36,14 +63,28 @@ function emptyDraft(kind: ListingKind): ListingDraft {
 }
 
 function fieldClass(errored?: boolean) {
-  return `mt-1.5 w-full rounded-2xl border bg-white px-4 py-3 text-[15px] outline-none transition-shadow focus:ring-2 ${
-    errored ? 'border-red-400 focus:ring-red-200' : 'border-black/10 focus:ring-[#0AA516]/30'
+  return `mt-1.5 w-full rounded-2xl border bg-card px-4 py-3 text-[15px] text-foreground outline-none transition-shadow focus:ring-2 ${
+    errored ? 'border-red-400 focus:ring-red-200' : 'border-[var(--border)] focus:ring-[#0AA516]/30'
   }`;
 }
 
-export function InlineMarketplaceStudio({ onToast }: { onToast: (msg: string) => void }) {
-  const [kind, setKind] = useState<ListingKind>('equipment');
-  const [draft, setDraft] = useState<ListingDraft>(() => emptyDraft('equipment'));
+export function InlineMarketplaceStudio({
+  onToast,
+  initialKind = 'equipment',
+  editListing = null,
+  compactHeader = false,
+  onSaved,
+}: {
+  onToast: (msg: string) => void;
+  initialKind?: ListingKind;
+  editListing?: StudioListingRef | null;
+  compactHeader?: boolean;
+  onSaved?: (draft: ListingDraft, editId: string | null) => void;
+}) {
+  const [kind, setKind] = useState<ListingKind>(() => editListing?.type === 'Material' ? 'material' : initialKind);
+  const [draft, setDraft] = useState<ListingDraft>(() =>
+    editListing ? draftFromListing(editListing) : emptyDraft(initialKind),
+  );
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const fileRef = useRef<HTMLInputElement>(null);
@@ -52,6 +93,7 @@ export function InlineMarketplaceStudio({ onToast }: { onToast: (msg: string) =>
   const demoPool = useMemo(() => demoImagesFor(kind), [kind]);
 
   const switchKind = (next: ListingKind) => {
+    if (editListing) return;
     setKind(next);
     setDraft(emptyDraft(next));
     setErrors({});
@@ -111,45 +153,52 @@ export function InlineMarketplaceStudio({ onToast }: { onToast: (msg: string) =>
     // TODO: POST /equipment or /materials + image URLs when B3/B6 APIs merge
     await new Promise((r) => setTimeout(r, 700));
     setSaving(false);
+    onSaved?.(draft, editListing?.id ?? null);
     onToast(
-      `${draft.kind === 'equipment' ? 'Equipment' : 'Material'} listing saved — pending admin approval (demo).`,
+      editListing
+        ? 'Listing updated — pending admin approval.'
+        : `${draft.kind === 'equipment' ? 'Equipment' : 'Material'} listing submitted — pending admin approval.`,
     );
-    setDraft(emptyDraft(kind));
+    if (!editListing) setDraft(emptyDraft(kind));
   };
 
   const priceLabel = kind === 'equipment' ? 'Price per day (NGN)' : 'Price per unit (NGN)';
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-1 pb-8 sm:px-2">
-      <header className="mb-6">
-        <p className="text-xs font-semibold uppercase tracking-wider text-[#0AA516]">Vendor studio</p>
-        <h1 id="fy-h-sell" className="mt-1 text-2xl font-semibold tracking-tight text-[#15492D] sm:text-3xl">
-          List equipment or materials
-        </h1>
-        <p className="mt-2 max-w-2xl text-[15px] text-black/60">
-          One inline form for {APP_DISPLAY_NAME}. Upload your own photos or pick demo images while we finish Cloudinary
-          wiring.
-        </p>
-      </header>
+    <div className="mx-auto w-full max-w-6xl px-0 pb-8 sm:px-1">
+      {compactHeader ? null : (
+        <header className="mb-6">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#0AA516]">Vendor studio</p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[#15492D] sm:text-3xl">
+            List equipment or materials
+          </h1>
+          <p className="mt-2 max-w-2xl text-[15px] text-muted-foreground">
+            One inline form for {APP_DISPLAY_NAME}. Upload your own photos or pick demo images while we finish Cloudinary
+            wiring.
+          </p>
+        </header>
+      )}
 
       <div
         role="tablist"
         aria-label="Listing type"
-        className="mb-6 inline-flex rounded-full border border-black/8 bg-white p-1 shadow-sm"
+        className="mb-6 inline-flex rounded-full border border-[var(--border)] bg-card p-1 shadow-sm"
       >
         {(['equipment', 'material'] as const).map((k) => {
           const on = kind === k;
           const Icon = k === 'equipment' ? Truck : Package;
+          const locked = Boolean(editListing);
           return (
             <button
               key={k}
               type="button"
               role="tab"
               aria-selected={on}
+              disabled={locked && !on}
               onClick={() => switchKind(k)}
               className={`flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition-colors ${
-                on ? 'bg-[#0AA516] text-white' : 'text-[#15492D]/70 hover:text-[#15492D]'
-              }`}
+                on ? 'bg-[#0AA516] text-white' : 'text-muted-foreground hover:text-foreground'
+              } ${locked && !on ? 'cursor-not-allowed opacity-40' : ''}`}
             >
               <Icon className="h-4 w-4" aria-hidden />
               {k === 'equipment' ? 'Equipment' : 'Materials'}
@@ -159,9 +208,9 @@ export function InlineMarketplaceStudio({ onToast }: { onToast: (msg: string) =>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:items-start">
-        <form onSubmit={onSubmit} className="rounded-[28px] border border-black/6 bg-white p-5 shadow-sm sm:p-7">
+        <form onSubmit={onSubmit} className="rounded-[28px] border border-[var(--border)] bg-card p-5 shadow-sm sm:p-7">
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className="sm:col-span-2 block text-sm font-medium text-[#15492D]">
+            <label className="sm:col-span-2 block text-sm font-medium text-foreground">
               Title
               <input
                 className={fieldClass(!!errors.title)}
@@ -171,7 +220,7 @@ export function InlineMarketplaceStudio({ onToast }: { onToast: (msg: string) =>
               />
               {errors.title ? <span className="mt-1 text-xs text-red-600">{errors.title}</span> : null}
             </label>
-            <label className="block text-sm font-medium text-[#15492D]">
+            <label className="block text-sm font-medium text-foreground">
               Category
               <select
                 className={fieldClass()}
@@ -183,12 +232,12 @@ export function InlineMarketplaceStudio({ onToast }: { onToast: (msg: string) =>
                 ))}
               </select>
             </label>
-            <label className="block text-sm font-medium text-[#15492D]">
+            <label className="block text-sm font-medium text-foreground">
               Location (LGA / city)
               <input className={fieldClass(!!errors.location)} value={draft.location} onChange={(ev) => patch({ location: ev.target.value })} />
               {errors.location ? <span className="mt-1 text-xs text-red-600">{errors.location}</span> : null}
             </label>
-            <label className="block text-sm font-medium text-[#15492D]">
+            <label className="block text-sm font-medium text-foreground">
               {priceLabel}
               <input
                 inputMode="decimal"
@@ -200,12 +249,12 @@ export function InlineMarketplaceStudio({ onToast }: { onToast: (msg: string) =>
               {errors.price ? <span className="mt-1 text-xs text-red-600">{errors.price}</span> : null}
             </label>
             {kind === 'material' ? (
-              <label className="block text-sm font-medium text-[#15492D]">
+              <label className="block text-sm font-medium text-foreground">
                 Unit
                 <input className={fieldClass()} value={draft.unit} onChange={(ev) => patch({ unit: ev.target.value })} placeholder="tonne, bag, trip…" />
               </label>
             ) : null}
-            <label className="sm:col-span-2 block text-sm font-medium text-[#15492D]">
+            <label className="sm:col-span-2 block text-sm font-medium text-foreground">
               Description
               <textarea
                 rows={3}
@@ -217,12 +266,12 @@ export function InlineMarketplaceStudio({ onToast }: { onToast: (msg: string) =>
             </label>
           </div>
 
-          <section className="mt-6 border-t border-black/6 pt-6" aria-labelledby="photos-heading">
-            <h2 id="photos-heading" className="flex items-center gap-2 text-sm font-semibold text-[#15492D]">
+          <section className="mt-6 border-t border-[var(--border)] pt-6" aria-labelledby="photos-heading">
+            <h2 id="photos-heading" className="flex items-center gap-2 text-sm font-semibold text-foreground">
               <ImagePlus className="h-4 w-4 text-[#0AA516]" aria-hidden />
               Photos
             </h2>
-            <p className="mt-1 text-xs text-black/55">Upload from device or tap a demo image below.</p>
+            <p className="mt-1 text-xs text-muted-foreground">Upload from device or tap a demo image below.</p>
             {errors.images ? <p className="mt-2 text-xs font-medium text-red-600">{errors.images}</p> : null}
 
             <input
@@ -243,14 +292,14 @@ export function InlineMarketplaceStudio({ onToast }: { onToast: (msg: string) =>
             </button>
 
             <div className="mt-4">
-              <p className="text-xs font-medium uppercase tracking-wide text-black/45">Demo gallery</p>
+              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Demo gallery</p>
               <ul className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {demoPool.map((d) => (
                   <li key={d.id}>
                     <button
                       type="button"
                       onClick={() => addDemoImage(d.src, d.label)}
-                      className="group relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-black/8 bg-[#f4faf4]"
+                      className="group relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-[var(--border)] bg-muted"
                     >
                       <Image src={d.src} alt="" fill className="object-cover transition group-hover:scale-[1.02]" sizes="120px" />
                       <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#15492D]/80 to-transparent px-2 py-1.5 text-left text-[10px] font-semibold text-white">
@@ -265,7 +314,7 @@ export function InlineMarketplaceStudio({ onToast }: { onToast: (msg: string) =>
             {draft.images.length > 0 ? (
               <ul className="mt-4 flex flex-wrap gap-2">
                 {draft.images.map((img) => (
-                  <li key={img.id} className="relative h-20 w-28 overflow-hidden rounded-xl border border-black/10">
+                  <li key={img.id} className="relative h-20 w-28 overflow-hidden rounded-xl border border-[var(--border)]">
                     <Image src={img.src} alt={img.name} fill className="object-cover" sizes="112px" unoptimized={img.src.startsWith('blob:')} />
                     <button
                       type="button"
@@ -288,17 +337,17 @@ export function InlineMarketplaceStudio({ onToast }: { onToast: (msg: string) =>
             style={{ backgroundColor: OGUN_COLORS.greenDeep }}
           >
             {saving ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> : null}
-            Submit for approval
+            {editListing ? 'Save changes' : 'Submit for approval'}
           </button>
         </form>
 
         <aside className="lg:sticky lg:top-4">
-          <div className="overflow-hidden rounded-[28px] border border-black/6 bg-white shadow-sm">
-            <div className="relative aspect-[4/3] bg-[#f0f5f1]">
+          <div className="overflow-hidden rounded-[28px] border border-[var(--border)] bg-card shadow-sm">
+            <div className="relative aspect-[4/3] bg-muted">
               {draft.images[0] ? (
                 <Image src={draft.images[0].src} alt="" fill className="object-cover" sizes="400px" unoptimized={draft.images[0].src.startsWith('blob:')} />
               ) : (
-                <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-sm text-black/45">
+                <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-sm text-muted-foreground">
                   <ImagePlus className="h-10 w-10 text-[#0AA516]/50" />
                   Live preview — add a photo
                 </div>
@@ -308,19 +357,19 @@ export function InlineMarketplaceStudio({ onToast }: { onToast: (msg: string) =>
               </span>
             </div>
             <div className="space-y-2 p-5">
-              <h3 className="text-lg font-semibold text-[#15492D]">{draft.title || 'Listing title'}</h3>
-              <p className="text-sm text-black/55">{draft.category} · {draft.location || 'Location'}</p>
+              <h3 className="text-lg font-semibold text-foreground">{draft.title || 'Listing title'}</h3>
+              <p className="text-sm text-muted-foreground">{draft.category} · {draft.location || 'Location'}</p>
               <p className="text-xl font-bold text-[#0AA516]">
                 {draft.price ? `₦${Number(draft.price).toLocaleString()}` : '—'}
-                <span className="text-sm font-medium text-black/50"> / {kind === 'equipment' ? 'day' : draft.unit}</span>
+                <span className="text-sm font-medium text-muted-foreground"> / {kind === 'equipment' ? 'day' : draft.unit}</span>
               </p>
-              <p className="text-sm text-black/60">{draft.description || 'Description appears here.'}</p>
+              <p className="text-sm text-muted-foreground">{draft.description || 'Description appears here.'}</p>
               <p className="rounded-xl bg-[#F8BB86]/35 px-3 py-2 text-xs text-[#15492D]">
                 After approval, customers can pay via <strong>Paystack</strong> into {APP_DISPLAY_NAME} escrow until hire or delivery is confirmed.
               </p>
             </div>
           </div>
-          <p className="mt-3 text-center text-[11px] text-black/40">Preview only · {DEMO_LISTING_IMAGES.length} demo assets in /public/demo</p>
+          <p className="mt-3 text-center text-[11px] text-muted-foreground">Preview only · {DEMO_LISTING_IMAGES.length} demo assets in /public/demo</p>
         </aside>
       </div>
     </div>

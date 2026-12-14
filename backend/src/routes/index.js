@@ -15,5 +15,7 @@ router.use('/quotations', require('./quotations.routes'));
 router.use('/orders', require('./orders.routes'));
 router.use('/notifications', require('./notifications.routes'));
 router.use('/admin', require('./admin.routes'));
+router.use('/payments', require('./payments.routes'));
+router.use('/ai', require('./ai.routes'));
 
 module.exports = router;

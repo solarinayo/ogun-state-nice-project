@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e8f5ea"/><stop offset="100%" stop-color="#c8e6cc"/></linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#sky)"/>
+  <rect y="420" width="800" height="180" fill="#15492D" opacity="0.15"/>
+  <text x="40" y="56" font-family="system-ui,sans-serif" font-size="28" font-weight="700" fill="#15492D">Demo — Plate compactor</text>
+  <rect x="200" y="300" width="400" height="70" rx="10" fill="#0AA516"/>
+  <rect x="260" y="250" width="120" height="60" rx="8" fill="#15492D"/>
+  <circle cx="280" cy="400" r="55" fill="#333"/><circle cx="280" cy="400" r="22" fill="#666"/>
+  <circle cx="520" cy="400" r="55" fill="#333"/><circle cx="520" cy="400" r="22" fill="#666"/>
+  <text x="40" y="560" font-family="system-ui,sans-serif" font-size="18" fill="#15492D" opacity="0.7">OGUN NICE · Small site equipment</text>
+</svg>

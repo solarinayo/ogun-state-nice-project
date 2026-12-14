@@ -97,7 +97,33 @@ export const reviewApplication = (
   );
 
 export const adminCounts = () =>
-  api<{ pending_users: number; pending_applications: number }>('/admin/counts');
+  api<{ pending_users: number; pending_applications: number; pending_vendors: number }>(
+    '/admin/counts',
+  );
+
+export type AdminUserRow = {
+  user_id: number;
+  email: string;
+  full_name: string;
+  phone: string | null;
+  user_status: UserStatus;
+  roles: RoleName[];
+  business_name: string | null;
+  application_status: ApplicationStatus | null;
+  verified: boolean;
+  created_at: string;
+};
+
+export const listAdminUsers = (status?: UserStatus) => {
+  const q = status ? `?status=${encodeURIComponent(status)}` : '';
+  return api<{ users: AdminUserRow[] }>(`/admin/users${q}`);
+};
+
+export const reviewAdminUser = (userId: number, body: { action: 'approve' | 'suspend'; notes?: string }) =>
+  api<{ user_id: number; user_status: UserStatus; verified: boolean }>(
+    `/admin/users/${userId}`,
+    { method: 'PATCH', body: JSON.stringify(body) }
+  );
 
 export function isListingVendor(roles: RoleName[]) {
   return roles.includes('equipment_owner') || roles.includes('supplier');

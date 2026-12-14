@@ -1,0 +1,247 @@
+/** Marketplace catalog — equipment hire + material supply with pricing rules. */
+
+export type CatalogKind = 'equipment' | 'material';
+/** Stationary plant: billed per hour. Movable machines: billed per day (+ delivery). */
+export type Mobility = 'stationary' | 'movable';
+export type CatalogVertical = 'construction' | 'industrial_materials' | 'manufacturing';
+
+export type CatalogProduct = {
+  id: string;
+  kind: CatalogKind;
+  vertical: CatalogVertical;
+  title: string;
+  blurb: string;
+  location: string;
+  vendor: string;
+  imageSrc: string;
+  imageAlt: string;
+  tag: string;
+  /** Equipment only */
+  mobility?: Mobility;
+  rateHourly?: number;
+  rateDaily?: number;
+  /** Materials only */
+  unit?: string;
+  pricePerUnit?: number;
+  minQty?: number;
+};
+
+import { catalogImageSrc } from '@/lib/catalog-image';
+
+export const MARKETPLACE_CATALOG: CatalogProduct[] = [
+  {
+    id: 'excavator',
+    kind: 'equipment',
+    vertical: 'construction',
+    title: '20-tonne excavator',
+    blurb: 'Operator optional · Abeokuta & environs.',
+    location: 'Abeokuta',
+    vendor: 'Verified Plant Hire',
+    imageSrc: catalogImageSrc('excavator'),
+    imageAlt: 'Yellow excavator on a construction site',
+    tag: 'Heavy equipment',
+    mobility: 'movable',
+    rateDaily: 85_000,
+  },
+  {
+    id: 'mixer',
+    kind: 'equipment',
+    vertical: 'construction',
+    title: 'Mobile concrete mixer',
+    blurb: 'Transit mixer with driver · Sagamu zone.',
+    location: 'Sagamu',
+    vendor: 'Cluster Concrete Co.',
+    imageSrc: catalogImageSrc('mixer'),
+    imageAlt: 'Concrete mixer truck at a building site',
+    tag: 'Concrete',
+    mobility: 'movable',
+    rateDaily: 45_000,
+  },
+  {
+    id: 'crane',
+    kind: 'equipment',
+    vertical: 'construction',
+    title: 'Tower crane (site-fixed)',
+    blurb: 'Erected on site · billed while operating.',
+    location: 'Ota',
+    vendor: 'Lift & Rig Nigeria',
+    imageSrc: catalogImageSrc('crane'),
+    imageAlt: 'Tower crane on a construction site',
+    tag: 'Lifting',
+    mobility: 'stationary',
+    rateHourly: 28_000,
+  },
+  {
+    id: 'generator',
+    kind: 'equipment',
+    vertical: 'construction',
+    title: '250 kVA generator set',
+    blurb: 'Fixed plant at yard or site pad · hourly run time.',
+    location: 'Ijebu-Ode',
+    vendor: 'PowerYard Ogun',
+    imageSrc: catalogImageSrc('generator'),
+    imageAlt: 'Industrial generator',
+    tag: 'Power',
+    mobility: 'stationary',
+    rateHourly: 12_500,
+  },
+  {
+    id: 'scaffold',
+    kind: 'equipment',
+    vertical: 'construction',
+    title: 'Scaffolding package',
+    blurb: 'Delivered, erected & collected · daily hire.',
+    location: 'Abeokuta',
+    vendor: 'Safety-rated vendor',
+    imageSrc: catalogImageSrc('scaffold'),
+    imageAlt: 'Scaffolding on a building',
+    tag: 'Access',
+    mobility: 'movable',
+    rateDaily: 18_000,
+  },
+  {
+    id: 'compactor',
+    kind: 'equipment',
+    vertical: 'construction',
+    title: 'Plate compactor (small site)',
+    blurb: 'Walk-behind · perfect for foundations & road base.',
+    location: 'Abeokuta',
+    vendor: 'Site Tools Ogun',
+    imageSrc: '/demo/equipment-compactor.svg',
+    imageAlt: 'Plate compactor on a construction site',
+    tag: 'Small equipment',
+    mobility: 'movable',
+    rateDaily: 8_500,
+  },
+  {
+    id: 'pump',
+    kind: 'equipment',
+    vertical: 'construction',
+    title: 'Submersible dewatering pump',
+    blurb: '3″ pump with hoses · wet foundations & drains.',
+    location: 'Sagamu',
+    vendor: 'Site Tools Ogun',
+    imageSrc: '/demo/equipment-pump.svg',
+    imageAlt: 'Submersible pump for construction dewatering',
+    tag: 'Small equipment',
+    mobility: 'movable',
+    rateDaily: 6_000,
+  },
+  {
+    id: 'mini-excavator',
+    kind: 'equipment',
+    vertical: 'construction',
+    title: 'Mini excavator (3.5T)',
+    blurb: 'Tight access trenches · residential sites.',
+    location: 'Ota',
+    vendor: 'Verified Plant Hire',
+    imageSrc: catalogImageSrc('mini-excavator'),
+    imageAlt: 'Mini excavator in a residential build',
+    tag: 'Small equipment',
+    mobility: 'movable',
+    rateDaily: 38_000,
+  },
+  {
+    id: 'forklift',
+    kind: 'equipment',
+    vertical: 'manufacturing',
+    title: '3-tonne forklift',
+    blurb: 'Warehouse & factory yards · certified operator on request.',
+    location: 'Agbara',
+    vendor: 'Mfg Logistics Hub',
+    imageSrc: '/demo/equipment-forklift.svg',
+    imageAlt: 'Forklift in an industrial yard',
+    tag: 'Mfg & industrial',
+    mobility: 'movable',
+    rateDaily: 22_000,
+  },
+  {
+    id: 'granite',
+    kind: 'material',
+    vertical: 'industrial_materials',
+    title: 'Granite — per tonne',
+    blurb: 'Quarry-direct with site delivery.',
+    location: 'Sagamu',
+    vendor: 'Demo Supplier',
+    imageSrc: catalogImageSrc('granite'),
+    imageAlt: 'Pile of granite aggregate',
+    tag: 'Aggregates',
+    unit: 'tonne',
+    pricePerUnit: 8_000,
+    minQty: 5,
+  },
+  {
+    id: 'cement',
+    kind: 'material',
+    vertical: 'industrial_materials',
+    title: 'Cement — per bag',
+    blurb: 'Bulk pricing · Ijebu-Ode & Ota.',
+    location: 'Ijebu-Ode',
+    vendor: 'Materials hub',
+    imageSrc: catalogImageSrc('cement'),
+    imageAlt: 'Stacked cement bags',
+    tag: 'Cement',
+    unit: 'bag',
+    pricePerUnit: 7_200,
+    minQty: 50,
+  },
+  {
+    id: 'sharp-sand',
+    kind: 'material',
+    vertical: 'industrial_materials',
+    title: 'Sharp sand — per tonne',
+    blurb: 'Washed sharp sand · block work & screed.',
+    location: 'Abeokuta',
+    vendor: 'Demo Supplier',
+    imageSrc: '/demo/material-granite.svg',
+    imageAlt: 'Heap of sharp sand at a quarry',
+    tag: 'Aggregates',
+    unit: 'tonne',
+    pricePerUnit: 5_500,
+    minQty: 10,
+  },
+  {
+    id: 'iron-rods',
+    kind: 'material',
+    vertical: 'industrial_materials',
+    title: 'Iron rods (12mm) — per tonne',
+    blurb: 'Cut & bend on request · site delivery.',
+    location: 'Sagamu',
+    vendor: 'SteelMart Ogun',
+    imageSrc: '/demo/material-rods.svg',
+    imageAlt: 'Bundled iron reinforcement rods',
+    tag: 'Steel',
+    unit: 'tonne',
+    pricePerUnit: 620_000,
+    minQty: 1,
+  },
+  {
+    id: 'blocks',
+    kind: 'material',
+    vertical: 'industrial_materials',
+    title: 'Sandcrete blocks — per unit',
+    blurb: '9″ hollow blocks · palletized delivery.',
+    location: 'Ota',
+    vendor: 'Materials hub',
+    imageSrc: catalogImageSrc('blocks'),
+    imageAlt: 'Stack of sandcrete blocks',
+    tag: 'Masonry',
+    unit: 'block',
+    pricePerUnit: 450,
+    minQty: 200,
+  },
+];
+
+export function catalogById(id: string) {
+  return MARKETPLACE_CATALOG.find((p) => p.id === id);
+}
+
+export function rateLabel(product: CatalogProduct) {
+  if (product.kind === 'material') {
+    return `₦${(product.pricePerUnit ?? 0).toLocaleString('en-NG')} / ${product.unit}`;
+  }
+  if (product.mobility === 'stationary') {
+    return `₦${(product.rateHourly ?? 0).toLocaleString('en-NG')} / hour`;
+  }
+  return `₦${(product.rateDaily ?? 0).toLocaleString('en-NG')} / day`;
+}
