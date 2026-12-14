@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { AuthDivider } from '@/components/auth/AuthDivider';
 import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
+import { PasswordToggleInput } from '@/components/auth/PasswordToggleInput';
 import { PortalAuthLayout, PortalProgress } from '@/components/auth/PortalAuthLayout';
 import {
   BuyerProcurementFields,
@@ -360,15 +361,17 @@ export function PortalRegisterWizard() {
           </div>
           <div className="portal-field">
             <label htmlFor="password">{t('auth.password')}</label>
-            <input
+            <PasswordToggleInput
               id="password"
-              type="password"
+              name="password"
               autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="At least 8 characters"
               minLength={8}
               required
+              showLabel={t('auth.showPassword')}
+              hideLabel={t('auth.hidePassword')}
             />
           </div>
           <button type="button" className="portal-btn-primary" disabled={!canContinue} onClick={goNext}>

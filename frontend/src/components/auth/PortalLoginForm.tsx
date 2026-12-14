@@ -11,6 +11,7 @@ import { useLocale } from '@/contexts/LocaleContext';
 import { LanguageSwitcher } from '@/components/marketplace/LanguageSwitcher';
 import { AuthDivider } from '@/components/auth/AuthDivider';
 import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
+import { PasswordToggleInput } from '@/components/auth/PasswordToggleInput';
 
 const DEFAULT_SIDE = {
   kicker: 'OGUN CLUSTER',
@@ -147,13 +148,14 @@ function PortalLoginScreenInner({
         </div>
         <div className="portal-field">
           <label htmlFor="password">{t('auth.password')}</label>
-          <input
+          <PasswordToggleInput
             id="password"
             name="password"
-            type="password"
             autoComplete="current-password"
             required
             placeholder={t('auth.passwordPlaceholder')}
+            showLabel={t('auth.showPassword')}
+            hideLabel={t('auth.hidePassword')}
             defaultValue={
               showDemoHints && persona && persona.id !== 'admin' ? persona.defaultDemoPassword : undefined
             }

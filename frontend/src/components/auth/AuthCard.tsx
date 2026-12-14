@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { PasswordToggleInput } from '@/components/auth/PasswordToggleInput';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
@@ -193,10 +194,10 @@ export function AuthFields({
             <span className="text-[11px] text-slate-400">Min. 8 characters</span>
           )}
         </div>
-        <Input
+        <PasswordToggleInput
+          variant="tailwind"
           id="password"
           name="password"
-          type="password"
           required
           minLength={isLogin ? undefined : 8}
           autoComplete={showRoles ? 'new-password' : 'current-password'}
