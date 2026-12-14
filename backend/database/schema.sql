@@ -16,7 +16,8 @@ CREATE TABLE roles (
 CREATE TABLE users (
   id            INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   email         TEXT NOT NULL UNIQUE,  -- always stored lower-case
-  password_hash TEXT NOT NULL,
+  password_hash TEXT,
+  google_sub    TEXT UNIQUE,
   full_name     TEXT NOT NULL,
   phone         TEXT,
   status          TEXT NOT NULL DEFAULT 'pending'

@@ -8,6 +8,8 @@
     "kill:api": "lsof -ti:4000 | xargs kill 2>/dev/null || true",
     "dev:web": "npm run dev --prefix frontend",
     "clean:web": "rm -rf frontend/.next",
+    "restart:web": "lsof -ti:3000 | xargs kill 2>/dev/null || true; rm -rf frontend/.next && npm run dev --prefix frontend",
+    "sync:landing": "mkdir -p frontend/public/ogun-nice-landing && cp \"ogun-nice-landing (2)/index.html\" \"ogun-nice-landing (2)/styles.css\" \"ogun-nice-landing (2)/script.js\" \"ogun-nice-landing (2)/i18n.js\" frontend/public/ogun-nice-landing/ && cp frontend/public/ogun-nice-landing/nice-bridge.js frontend/public/ogun-nice-landing/nice-bridge.js 2>/dev/null; cp \"ogun-nice-landing (2)/script.js\" frontend/public/ogun-nice-landing/script.js && cp -r \"ogun-nice-landing (2)/images\" frontend/public/ogun-nice-landing/ && node -e \"const fs=require('fs');const c=fs.readFileSync('frontend/src/lib/landing-vendor-carousel.html','utf8');for (const f of ['frontend/public/ogun-nice-landing/index.html','ogun-nice-landing (2)/index.html']){let h=fs.readFileSync(f,'utf8');if(!h.includes('images/vendors/01')){h=h.replace(/<div class=\\\"cf-track\\\">[\\\\s\\\\S]*?<\\\\/div>\\\\s*<button class=\\\"cf-btn prev\\\"/, '<div class=\\\"cf-track\\\">'+c+'</div>\\\\n    <button class=\\\"cf-btn prev\\\"');h=h.replace(/src=\\\"images\\\\/abeokuta-olumo\\\\.jpg\\\"/g,'src=\\\"images/vendors/08-cassava.jpg\\\"');fs.writeFileSync(f,h);}}\"",
     "db:schema": "npm run db:schema --prefix backend",
     "db:seed": "npm run db:seed --prefix backend",
     "db:seed-demo": "npm run db:seed-demo --prefix backend",

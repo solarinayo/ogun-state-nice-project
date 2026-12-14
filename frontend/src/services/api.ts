@@ -51,4 +51,10 @@ export const register = (input: {
 export const login = (email: string, password: string) =>
   api<AuthResponse>('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) });
 
+export const loginWithGoogle = (id_token: string, roles?: RoleName[]) =>
+  api<AuthResponse>('/auth/google', {
+    method: 'POST',
+    body: JSON.stringify(roles?.length ? { id_token, roles } : { id_token }),
+  });
+
 export const getMe = () => api<{ user: User }>('/auth/me');

@@ -17,6 +17,7 @@ const env = {
   jwtSecret: process.env.JWT_SECRET || DEV_SECRET,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   corsOrigin: process.env.CORS_ORIGIN || 'http://localhost:3000',
+  googleClientId: process.env.GOOGLE_CLIENT_ID || process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || '',
 };
 
 if (env.nodeEnv === 'production' && env.jwtSecret === DEV_SECRET) {

@@ -1,0 +1,277 @@
+@font-face {
+  font-family: 'TT Norms Pro';
+  src: url('https://assets.21st.dev/42nd/studio/8ae26763af2a72e90740bb9c8d5a96e7bd4cdcee5be108dcc73b5eb79d70a0d2/assets/norms.woff2')
+    format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'TT Norms Pro';
+  src: url('https://assets.21st.dev/42nd/studio/8ae26763af2a72e90740bb9c8d5a96e7bd4cdcee5be108dcc73b5eb79d70a0d2/assets/norms-medium.woff2')
+    format('woff2');
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'ABC Solar Display';
+  src: url('https://assets.21st.dev/42nd/studio/8ae26763af2a72e90740bb9c8d5a96e7bd4cdcee5be108dcc73b5eb79d70a0d2/assets/solar-bold.woff2')
+    format('woff2');
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+
+@scope (.avatar-6-research-root) {
+  :where(:scope) {
+    isolation: isolate;
+    margin: 0;
+    background: #fff;
+    color: #171717;
+    font-family: 'TT Norms Pro', Arial, Helvetica, sans-serif;
+    font-size: 16px;
+    line-height: 24px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :where(:scope) :where(ol, ul) {
+    list-style: revert;
+    margin: revert;
+    padding: revert;
+  }
+
+  :where(:scope) :where(h1, h2, h3, h4, h5, h6) {
+    font-size: revert;
+    font-weight: revert;
+    margin: revert;
+  }
+
+  :where(:scope) :where(img, video) {
+    max-width: none;
+  }
+
+  :where(:scope) * {
+    box-sizing: border-box;
+  }
+
+  :where(:scope) p,
+  :where(:scope) h2 {
+    margin: 0;
+  }
+
+  :where(:scope) button,
+  :where(:scope) a {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :where(:scope) .research {
+    max-width: 1408px;
+    margin: 0 auto;
+    padding: 120px 0;
+  }
+
+  :where(:scope) .research-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: 60px;
+    align-items: start;
+  }
+
+  :where(:scope) .copy {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  :where(:scope) .intro {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 30px;
+  }
+
+  :where(:scope) .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border-radius: 40px;
+    background: #edfdf0;
+    color: #15492d;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 16px;
+    letter-spacing: -0.16px;
+  }
+
+  :where(:scope) .badge svg {
+    flex-shrink: 0;
+  }
+
+  :where(:scope) h2 {
+    max-width: 420px;
+    font-family: 'ABC Solar Display', 'TT Norms Pro', Arial, sans-serif;
+    font-size: 44px;
+    line-height: 46.2px;
+    letter-spacing: -1.1px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  :where(:scope) .description {
+    max-width: 600px;
+    font-size: 15px;
+    line-height: 22.5px;
+    color: #333;
+    letter-spacing: -0.16px;
+  }
+
+  :where(:scope) .report-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    align-self: flex-start;
+    font-family: 'ABC Solar Display', 'TT Norms Pro', Arial, sans-serif;
+    font-size: 18px;
+    line-height: 18px;
+    font-weight: 700;
+    color: #000;
+    text-decoration: none;
+  }
+
+  :where(:scope) .report-link:hover {
+    text-decoration: underline;
+  }
+
+  :where(:scope) .report-link svg {
+    flex-shrink: 0;
+  }
+
+  :where(:scope) .comparison {
+    position: relative;
+    padding: 16px;
+    border-radius: 32px;
+    overflow: hidden;
+    background: #fbfaf9;
+  }
+
+  :where(:scope) .comparison:before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to right in oklab, #dff8ff 0%, #f9ecff 50%, #e4f8e5 100%);
+    opacity: 0.5;
+    pointer-events: none;
+  }
+
+  :where(:scope) .videos {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  :where(:scope) .video-card {
+    position: relative;
+    aspect-ratio: 4/5;
+    background: #f5f5f5;
+    overflow: hidden;
+    border-radius: 20px;
+  }
+
+  :where(:scope) .video-card video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  :where(:scope) .video-card button {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    z-index: 1;
+    width: 28px;
+    height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    border: 1px solid #0000001a;
+    background: rgb(255 255 255 / 0.7);
+    backdrop-filter: blur(6px);
+    color: #1a1a1a;
+    cursor: pointer;
+    padding: 0;
+  }
+
+  :where(:scope) .video-label {
+    position: absolute;
+    bottom: 12px;
+    right: 12px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgb(0 0 0 / 0.85);
+    color: white;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 21px;
+    white-space: nowrap;
+  }
+
+  :where(:scope) :focus-visible {
+    outline: 2px solid #0aa516;
+    outline-offset: 3px;
+  }
+
+  @media (max-width: 1439px) {
+    :where(:scope) .research {
+      max-width: 1408px;
+      margin: 0 16px;
+    }
+  }
+
+  @media (max-width: 1279px) {
+    :where(:scope) .research {
+      margin: 0 auto;
+      padding: 120px 20px;
+    }
+  }
+
+  @media (max-width: 767px) {
+    :where(:scope) .research {
+      padding: 80px 20px;
+    }
+
+    :where(:scope) .research-grid {
+      grid-template-columns: 1fr;
+      gap: 32px;
+    }
+
+    :where(:scope) h2 {
+      font-size: 32px;
+      line-height: 33.6px;
+      letter-spacing: -0.8px;
+    }
+
+    :where(:scope) .description {
+      font-size: 14px;
+      line-height: 21px;
+    }
+
+    :where(:scope) .comparison {
+      padding: 12px;
+    }
+
+    :where(:scope) .videos {
+      gap: 12px;
+    }
+
+    :where(:scope) .video-label {
+      font-size: 13px;
+      line-height: 19.5px;
+    }
+  }
+}

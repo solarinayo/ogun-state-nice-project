@@ -2,13 +2,26 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { ApiRequestError, clearToken, getMe, getToken, login as apiLogin, register as apiRegister, setToken } from '@/services/api';
+import {
+  ApiRequestError,
+  clearToken,
+  getMe,
+  getToken,
+  login as apiLogin,
+  loginWithGoogle as apiLoginWithGoogle,
+  register as apiRegister,
+  setToken,
+} from '@/services/api';
 import type { RoleName, User } from '@/types';
 
 interface AuthContextValue {
   user: User | null;
   loading: boolean;
   login: (email: string, password: string, options?: { redirect?: boolean }) => Promise<User>;
+  loginWithGoogle: (
+    idToken: string,
+    options?: { redirect?: boolean; roles?: RoleName[] },
+  ) => Promise<User>;
   register: (input: {
     email: string;
     password: string;
@@ -16,7 +29,7 @@ interface AuthContextValue {
     phone: string;
     roles: RoleName[];
     onboarding?: Record<string, unknown>;
-  }) => Promise<void>;
+  }, options?: { redirectTo?: string }) => Promise<void>;
   logout: () => void;
   refreshUser: () => Promise<void>;
 }
@@ -58,21 +71,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [router]
   );
 
+  const loginWithGoogle = useCallback(
+    async (idToken: string, options?: { redirect?: boolean; roles?: RoleName[] }) => {
+      const { user: u, token } = await apiLoginWithGoogle(idToken, options?.roles);
+      setToken(token);
+      setUser(u);
+      if (options?.redirect !== false) router.push('/dashboard');
+      return u;
+    },
+    [router],
+  );
+
   const register = useCallback(
-    async (input: {
-      email: string;
-      password: string;
-      full_name: string;
-      phone: string;
-      roles: RoleName[];
-      onboarding?: Record<string, unknown>;
-    }) => {
+    async (
+      input: {
+        email: string;
+        password: string;
+        full_name: string;
+        phone: string;
+        roles: RoleName[];
+        onboarding?: Record<string, unknown>;
+      },
+      options?: { redirectTo?: string },
+    ) => {
       const { user: u, token } = await apiRegister(input);
       setToken(token);
       setUser(u);
-      router.push('/dashboard');
+      router.push(options?.redirectTo || '/dashboard');
     },
-    [router]
+    [router],
   );
 
   const logout = useCallback(() => {
@@ -82,8 +109,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [router]);
 
   const value = useMemo(
-    () => ({ user, loading, login, register, logout, refreshUser }),
-    [user, loading, login, register, logout, refreshUser]
+    () => ({ user, loading, login, loginWithGoogle, register, logout, refreshUser }),
+    [user, loading, login, loginWithGoogle, register, logout, refreshUser]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

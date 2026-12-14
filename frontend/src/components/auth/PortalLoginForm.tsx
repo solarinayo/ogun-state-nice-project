@@ -9,6 +9,7 @@ import { getAuthErrorMessage, useAuth } from '@/contexts/AuthContext';
 import type { LoginPersonaConfig } from '@/lib/login-personas';
 import { useLocale } from '@/contexts/LocaleContext';
 import { LanguageSwitcher } from '@/components/marketplace/LanguageSwitcher';
+import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
 
 const DEFAULT_SIDE = {
   kicker: 'OGUN CLUSTER',
@@ -49,7 +50,7 @@ function PortalLoginScreenInner({
   const nextPath = searchParams.get('next');
   const safeNext =
     nextPath && nextPath.startsWith('/') && !nextPath.startsWith('//') ? nextPath : '/dashboard';
-  const { login } = useAuth();
+  const { login, loginWithGoogle } = useAuth();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -114,6 +115,28 @@ function PortalLoginScreenInner({
         </p>
       ) : null}
 
+      {persona?.id === 'customer' || showHub ? (
+        <>
+          <GoogleSignInButton
+            disabled={submitting}
+            onCredential={async (idToken) => {
+              setError(null);
+              setSubmitting(true);
+              try {
+                await loginWithGoogle(idToken, { redirect: false, roles: ['renter', 'buyer'] });
+                router.replace(safeNext);
+              } catch (err) {
+                setError(getAuthErrorMessage(err));
+                setSubmitting(false);
+              }
+            }}
+          />
+          <p className="portal-field-hint" style={{ margin: '14px 0', textAlign: 'center' }}>
+            {t('auth.orEmail')}
+          </p>
+        </>
+      ) : null}
+
       <form onSubmit={onSubmit} noValidate>
         {error ? (
           <p className="portal-error" role="alert">
@@ -158,7 +181,15 @@ function PortalLoginScreenInner({
 
       <p className="portal-footer-link">
         {t('auth.noAccount')}{' '}
-        <Link href="/register">{t('auth.register')}</Link>
+        <Link
+          href={
+            nextPath
+              ? `/register?next=${encodeURIComponent(safeNext)}`
+              : '/register'
+          }
+        >
+          {t('auth.register')}
+        </Link>
       </p>
     </PortalAuthLayout>
   );

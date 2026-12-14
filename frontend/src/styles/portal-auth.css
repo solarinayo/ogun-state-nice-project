@@ -352,6 +352,13 @@
   color: #15492d;
 }
 
+.portal-google-btn {
+  display: flex;
+  justify-content: center;
+  margin: 8px 0 4px;
+  min-height: 44px;
+}
+
 .portal-field-hint {
   margin-top: 8px;
   font-size: 12.5px;

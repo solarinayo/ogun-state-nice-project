@@ -95,6 +95,7 @@ import {
 import type { ListingKind } from "@/lib/demo-assets";
 import { ListingApplicationView } from "@/components/dashboard/ListingApplicationView";
 import { MobileDockNav } from "@/components/dashboard/MobileDockNav";
+import { Avatar6ResearchRoot } from "@/components/sections/Avatar6ResearchRoot";
 import { adminCounts, isListingVendor } from "@/services/application";
 import type { RoleName } from "@/types";
 
@@ -1507,6 +1508,8 @@ function DashboardView({ q, stats, projects, team, today, elapsed, running, meet
           </ul>
         </Card>
       </div>
+
+      <Avatar6ResearchRoot className="overflow-hidden rounded-[24px] border border-[var(--border)] bg-white shadow-[var(--fy-shadow)] [&_.research]:max-w-none [&_.research]:px-4 [&_.research]:py-10 sm:[&_.research]:px-6" />
     </div>
   );
 }

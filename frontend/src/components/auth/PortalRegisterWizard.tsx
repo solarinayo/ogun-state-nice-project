@@ -1,8 +1,10 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
 import { PortalAuthLayout, PortalProgress } from '@/components/auth/PortalAuthLayout';
 import {
   BuyerProcurementFields,
@@ -73,7 +75,12 @@ function onboardingReviewLines(roles: RoleName[], onboarding: OnboardingDraft): 
 }
 
 export function PortalRegisterWizard() {
-  const { register } = useAuth();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const nextPath = searchParams.get('next');
+  const safeNext =
+    nextPath && nextPath.startsWith('/') && !nextPath.startsWith('//') ? nextPath : '/dashboard';
+  const { register, loginWithGoogle } = useAuth();
   const [markets, setMarkets] = useState<MarketId[]>(['equipment']);
   const [equipmentModes, setEquipmentModes] = useState<Extract<RoleName, 'equipment_owner' | 'renter'>[]>([
     'equipment_owner',
@@ -124,14 +131,17 @@ export function PortalRegisterWizard() {
     }
     setSubmitting(true);
     try {
-      await register({
-        email: email.trim(),
-        password,
-        full_name: fullName.trim(),
-        phone: phone.trim(),
-        roles,
-        onboarding: buildOnboardingPayload(roles, onboarding),
-      });
+      await register(
+        {
+          email: email.trim(),
+          password,
+          full_name: fullName.trim(),
+          phone: phone.trim(),
+          roles,
+          onboarding: buildOnboardingPayload(roles, onboarding),
+        },
+        { redirectTo: safeNext },
+      );
     } catch (err) {
       setError(getAuthErrorMessage(err));
     } finally {
@@ -163,6 +173,23 @@ export function PortalRegisterWizard() {
         <>
           <h2 className="portal-step-title">Equipment or materials?</h2>
           <p className="portal-step-sub">Start with the marketplace you need. You can pick both.</p>
+          <GoogleSignInButton
+            disabled={submitting}
+            onCredential={async (idToken) => {
+              setError(null);
+              setSubmitting(true);
+              try {
+                await loginWithGoogle(idToken, { redirect: false, roles: ['renter', 'buyer'] });
+                router.replace(safeNext);
+              } catch (err) {
+                setError(getAuthErrorMessage(err));
+                setSubmitting(false);
+              }
+            }}
+          />
+          <p className="portal-field-hint" style={{ margin: '14px 0', textAlign: 'center' }}>
+            Or register with email for vendor accounts and full onboarding.
+          </p>
           <PortalMarketCards value={markets} onChange={setMarkets} />
           <button type="button" className="portal-btn-primary" disabled={!canContinue} onClick={goNext}>
             Continue <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -403,7 +430,10 @@ export function PortalRegisterWizard() {
       ) : null}
 
       <p className="portal-footer-link">
-        Already registered? <Link href="/login">Sign in</Link>
+        Already registered?{' '}
+        <Link href={nextPath ? `/login/customer?next=${encodeURIComponent(safeNext)}` : '/login/customer'}>
+          Sign in
+        </Link>
       </p>
     </PortalAuthLayout>
   );
