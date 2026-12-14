@@ -133,6 +133,11 @@ export function getAuthErrorMessage(err: unknown) {
     }
     return err.message;
   }
-  if (err instanceof Error) return err.message;
+  if (err instanceof Error) {
+    if (err.name === 'TimeoutError' || err.message.includes('timed out')) {
+      return 'The server took too long to respond. Try again in a moment.';
+    }
+    return err.message;
+  }
   return 'Something went wrong';
 }

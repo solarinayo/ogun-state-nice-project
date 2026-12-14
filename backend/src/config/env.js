@@ -26,4 +26,13 @@ if (env.nodeEnv === 'production' && env.jwtSecret === DEV_SECRET) {
   throw new Error('JWT_SECRET must be set in production');
 }
 
+if (
+  env.nodeEnv === 'production' &&
+  (!process.env.DATABASE_URL ||
+    env.databaseUrl.includes('localhost') ||
+    env.databaseUrl.includes('127.0.0.1'))
+) {
+  throw new Error('DATABASE_URL must be set to your Neon (or production) Postgres URL on Vercel');
+}
+
 module.exports = env;

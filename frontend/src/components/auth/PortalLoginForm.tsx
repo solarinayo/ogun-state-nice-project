@@ -70,19 +70,28 @@ function PortalLoginScreenInner({
   const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
-    const fd = new FormData(e.currentTarget);
-    const email = String(fd.get('email') || '').trim();
-    const password = String(fd.get('password') || '');
-    if (!password) {
+    const emailValue = email.trim();
+    const passwordValue = password;
+    if (!emailValue) {
+      setError(t('validation.email'));
+      return;
+    }
+    if (!passwordValue) {
       setError(t('auth.enterPassword'));
       return;
     }
     setSubmitting(true);
     try {
-      await login(email, password, { redirect: false });
+      await login(emailValue, passwordValue, { redirect: false });
       router.replace(safeNext);
     } catch (err) {
-      setError(getAuthErrorMessage(err));
+      const message = getAuthErrorMessage(err);
+      setError(
+        err instanceof DOMException && err.name === 'TimeoutError'
+          ? 'The server took too long to respond. Check your connection or try again in a moment.'
+          : message,
+      );
+    } finally {
       setSubmitting(false);
     }
   };

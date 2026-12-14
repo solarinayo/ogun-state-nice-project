@@ -80,12 +80,13 @@ One Vercel project uses **Services** (see root [`vercel.json`](vercel.json)): **
 
 1. Push this repo to GitHub and [import it in Vercel](https://vercel.com/new).
 2. **Root Directory:** `./` (repo root). Choose **Import multi-service project** when Vercel detects `backend` and `frontend`.
-3. Add **Environment variables** (shared across services) from the `VERCEL` block in [`.env.example`](.env.example). Minimum:
+3. Add **Environment variables** on the Vercel project from the `VERCEL` block in [`.env.example`](.env.example). Minimum:
    - `DATABASE_URL` (Neon **pooled** URL)
    - `JWT_SECRET`
-   - `CORS_ORIGIN` = your production URL(s), comma-separated (needed for cross-origin tools; same-origin browser traffic does not rely on it)
+   - `CORS_ORIGIN` = your production URL(s), comma-separated (e.g. `https://ogun-state-nice-project-one.vercel.app`)
    - `NEXT_PUBLIC_API_URL` = `/api`
-4. Deploy. Smoke test: `https://<your-app>.vercel.app/api/health`
+4. Run `npm run db:schema` and `npm run db:seed-demo` once against that database (demo logins need `customer@nice.demo` / `NiceCustomer1!`).
+5. Deploy. Smoke test: `https://<your-app>.vercel.app/api/health` should return JSON in under a few seconds.
 
 **Google OAuth:** add your Vercel URL to authorized JavaScript origins in Google Cloud Console.
 

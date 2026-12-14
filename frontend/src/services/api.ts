@@ -18,10 +18,13 @@ export const clearToken = () => window.localStorage.removeItem(TOKEN_KEY);
 
 // One place for every call to the backend. Feature code (services/equipment.ts etc.)
 // should use this instead of calling fetch directly.
+const REQUEST_TIMEOUT_MS = 25_000;
+
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
   const token = getToken();
   const res = await fetch(`${API_URL}${path}`, {
     ...options,
+    signal: options.signal ?? AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     headers: {
       'Content-Type': 'application/json',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),

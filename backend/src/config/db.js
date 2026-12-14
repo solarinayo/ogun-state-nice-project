@@ -10,6 +10,8 @@ types.setTypeParser(1082, (val) => val);
 // The pool connects lazily, so importing this file never needs a running database.
 const pool = new Pool({
   connectionString: env.databaseUrl,
+  connectionTimeoutMillis: 8_000,
+  idleTimeoutMillis: 10_000,
   // Neon requires TLS; sslmode=require on the URL is sufficient for node-postgres.
   ssl: env.databaseUrl.includes('neon.tech') ? { rejectUnauthorized: true } : undefined,
 });
