@@ -14,7 +14,12 @@
     $$('[data-i18n]').forEach(el => el.textContent = t(el.dataset.i18n));
     $$('[data-i18n-ph]').forEach(el => el.placeholder = t(el.dataset.i18nPh));
     $$('[data-i18n-aria]').forEach(el => el.setAttribute('aria-label', t(el.dataset.i18nAria)));
-    $('#lang').value = lang;
+    const langEl = $('#lang');
+    if (langEl) langEl.value = lang;
+    $$('#lang-switch [data-lang]').forEach(btn => {
+      const on = btn.dataset.lang === lang;
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
     try {
       localStorage.setItem('nice-lang', lang);
       localStorage.setItem('nice_locale', lang);
@@ -22,7 +27,11 @@
     dispatchEvent(new Event('langchange'));
     dispatchEvent(new Event('resize'));
   };
-  $('#lang').addEventListener('change', e => applyLang(e.target.value));
+  $('#lang')?.addEventListener('change', e => applyLang(e.target.value));
+  $('#lang-switch')?.addEventListener('click', e => {
+    const btn = e.target.closest('[data-lang]');
+    if (btn) applyLang(btn.dataset.lang);
+  });
 
   // Header border and mobile menu
   const nav = $('.nav'), menu = $('#menu'), burger = $('.burger');
@@ -117,7 +126,7 @@
       }
       show();
     });
-    $$('.popular button').forEach(b => b.addEventListener('click', () => go(b.dataset.cat)));
+    $$('.popular-chips button').forEach(b => b.addEventListener('click', () => go(b.dataset.cat)));
     addEventListener('click', e => { if (!form.contains(e.target)) list.hidden = true; });
     form.addEventListener('keydown', e => e.key === 'Escape' && (list.hidden = true));
     addEventListener('langchange', () => { input.value = ''; list.hidden = true; note.textContent = ''; });

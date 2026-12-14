@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import React, { useRef, useState } from 'react';
+import { useLocale } from '@/contexts/LocaleContext';
 
 function Wand() {
   return (
@@ -35,7 +36,7 @@ function Arrow() {
   );
 }
 
-function VideoCard({ src, label }) {
+function VideoCard({ src, label, playLabel, pauseLabel }) {
   const video = useRef(null);
   const [paused, setPaused] = useState(false);
   const toggle = () => {
@@ -58,8 +59,8 @@ function VideoCard({ src, label }) {
       <button
         type="button"
         onClick={toggle}
-        aria-label={paused ? 'Play animation' : 'Pause animation'}
-        title={paused ? 'Play animation' : 'Pause animation'}
+        aria-label={paused ? playLabel : pauseLabel}
+        title={paused ? playLabel : pauseLabel}
       >
         <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
           {paused ? (
@@ -83,6 +84,10 @@ const ASSISTANT =
   'https://assets.21st.dev/42nd/studio/8ae26763af2a72e90740bb9c8d5a96e7bd4cdcee5be108dcc73b5eb79d70a0d2/assets/avatar.mp4';
 
 export default function App() {
+  const { t } = useLocale();
+  const playLabel = t('home.niceGuide.play');
+  const pauseLabel = t('home.niceGuide.pause');
+
   return (
     <main>
       <section className="research" aria-labelledby="research-title">
@@ -91,26 +96,32 @@ export default function App() {
             <div className="intro">
               <span className="badge">
                 <Wand />
-                NICE Guide
+                {t('home.niceGuide.badge')}
               </span>
-              <h2 id="research-title">Clear answers before you book or pay</h2>
+              <h2 id="research-title">{t('home.niceGuide.title')}</h2>
               <div className="description">
-                <p>
-                  NICE Guide explains equipment hire, raw materials, Paystack escrow, and caution fees on OGUN NICE, in
-                  plain language for buyers and suppliers across Ogun State.
-                </p>
-                <p>Chat opens on listings after you start checkout; on the homepage anyone can ask how to get started.</p>
+                <p>{t('home.niceGuide.body')}</p>
               </div>
             </div>
             <Link className="report-link" href="/dashboard">
-              Browse marketplace
+              {t('home.niceGuide.browse')}
               <Arrow />
             </Link>
           </div>
           <div className="comparison">
             <div className="videos">
-              <VideoCard src={ORIGINAL} label="Your listing photo" />
-              <VideoCard src={ASSISTANT} label="NICE Guide walkthrough" />
+              <VideoCard
+                src={ORIGINAL}
+                label={t('home.niceGuide.videoListing')}
+                playLabel={playLabel}
+                pauseLabel={pauseLabel}
+              />
+              <VideoCard
+                src={ASSISTANT}
+                label={t('home.niceGuide.videoGuide')}
+                playLabel={playLabel}
+                pauseLabel={pauseLabel}
+              />
             </div>
           </div>
         </div>

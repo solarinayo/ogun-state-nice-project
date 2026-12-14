@@ -238,7 +238,7 @@ export function ListingApplicationView({
               checked={!!form.litigation_declared}
               onChange={(v) => patch({ litigation_declared: v, litigation_details: v ? form.litigation_details : '' })}
             >
-              A director or owner has pending litigation related to construction equipment or materials supply.
+              A director or owner has pending litigation related to industrial equipment or raw materials supply.
             </CheckRow>
             {form.litigation_declared ? (
               <textarea

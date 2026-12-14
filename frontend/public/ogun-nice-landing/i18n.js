@@ -54,7 +54,7 @@ window.I18N = {
     m5: ['Cement, limestone and sand', 'Sìmẹ́ǹtì, òkúta ẹfun àti iyanrìn', 'Siminti, dutsen farar ƙasa da yashi', 'Siminti, nkume nzu na ájá'],
     m6: ['Timber and wood', 'Pákó àti igi', 'Katako', 'Osisi na plank'],
     made: ['Made in', 'A ṣe é ní', 'An yi a', 'Emere na'],
-    madeBig: ['Made in Ogun', 'A ṣe é ní Ògùn', 'An yi a Ogun', 'Emere na Ogun'],
+    madeBig: ['Made in Ogun State', 'A ṣe é ní Ìpínlẹ̀ Ògùn', 'An yi a Jihar Ogun', 'Emere na Steeti Ogun'],
     apText: ['Own equipment or supply raw materials? Put your business on OGUN NICE.', 'Ṣé o ní ẹ̀rọ tàbí o ń pèsè ohun èlò? Gbé iṣẹ́ rẹ sí OGUN NICE.', 'Kana da injina ko kana samar da kaya? Saka kasuwancinka a OGUN NICE.', 'Ị nwere ngwa ma ọ bụ na-ebubata akụrụngwa? Tinye azụmahịa gị na OGUN NICE.'],
     apBtn: ['Apply to list your business →', 'Béèrè láti fi iṣẹ́ rẹ sí i →', 'Nemi saka kasuwancinka →', 'Tinye akwụkwọ maka azụmahịa gị →'],
     scroll: ['↓ Scroll to open', '↓ Yí lọ sísàlẹ̀ láti ṣí i', '↓ Gungura don buɗewa', '↓ Pịgharịa ka o meghee'],

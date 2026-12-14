@@ -6,7 +6,7 @@ export const MARKETPLACE_OFFERS: Offer[] = [
   {
     id: 'excavator',
     imageSrc: catalogImageSrc('excavator'),
-    imageAlt: 'Yellow excavator on a construction site',
+    imageAlt: 'Yellow excavator in an industrial yard',
     tag: 'Equipment hire',
     title: '20-tonne excavator',
     description: '3-day hire with operator option · Abeokuta & environs.',
@@ -18,7 +18,7 @@ export const MARKETPLACE_OFFERS: Offer[] = [
   {
     id: 'mixer',
     imageSrc: catalogImageSrc('mixer'),
-    imageAlt: 'Concrete mixer truck at a building site',
+    imageAlt: 'Concrete mixer truck at a batch plant',
     tag: 'Equipment hire',
     title: 'Mobile concrete mixer',
     description: 'Daily or weekly rates · Sagamu industrial zone.',
@@ -54,7 +54,7 @@ export const MARKETPLACE_OFFERS: Offer[] = [
   {
     id: 'scaffold',
     imageSrc: catalogImageSrc('scaffold'),
-    imageAlt: 'Scaffolding on a building under construction',
+    imageAlt: 'Scaffolding for industrial access',
     tag: 'Equipment hire',
     title: 'Scaffolding package',
     description: 'Erect & dismantle included · 7-day minimum.',

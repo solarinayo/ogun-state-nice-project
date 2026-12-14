@@ -166,7 +166,7 @@ const SEED_INCOMING_BOOKINGS: IncomingBooking[] = [
     listingType: "Equipment",
     dates: "15–17 December 2026",
     location: "Abeokuta",
-    message: "Needed for a construction site.",
+    message: 'Needed for a factory yard.',
     status: "Pending",
   },
   {

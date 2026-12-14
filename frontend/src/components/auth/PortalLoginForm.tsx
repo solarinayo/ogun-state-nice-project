@@ -16,7 +16,7 @@ const DEFAULT_SIDE = {
   kicker: 'OGUN CLUSTER',
   title: 'One login. Two marketplaces.',
   support:
-    'Rent verified construction equipment and source raw materials from businesses in the Ogun cluster · equipment rental and materials on a single account.',
+    'Hire verified industrial equipment and source raw materials from Ogun cluster businesses — manufacturing and materials on one account.',
 };
 
 const PERSONA_SIDE: Record<string, { kicker: string; title: string; support: string }> = {

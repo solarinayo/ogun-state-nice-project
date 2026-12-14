@@ -18,7 +18,13 @@
         <a href="#how" data-i18n="navHow"></a><a href="#categories" data-i18n="navCat"></a>
         <span class="nav-cta"><a class="btn ghost" href="/login" data-i18n="signIn"></a><a class="btn" href="/register" data-i18n="register"></a></span>
       </nav>
-      <select id="lang" data-i18n-aria="language"><option value="en">English</option><option value="yo">Yorùbá</option><option value="ha">Hausa</option><option value="ig">Igbo</option></select>
+      <select id="lang" class="sr" aria-hidden="true" tabindex="-1"><option value="en">English</option><option value="yo">Yorùbá</option><option value="ha">Hausa</option><option value="ig">Igbo</option></select>
+      <div class="lang-switch" id="lang-switch" role="group" data-i18n-aria="language">
+        <button type="button" data-lang="en" aria-pressed="true" title="English"><span class="lang-short">EN</span><span class="lang-full">English</span></button>
+        <button type="button" data-lang="yo" aria-pressed="false" title="Yorùbá"><span class="lang-short">YO</span><span class="lang-full">Yorùbá</span></button>
+        <button type="button" data-lang="ha" aria-pressed="false" title="Hausa"><span class="lang-short">HA</span><span class="lang-full">Hausa</span></button>
+        <button type="button" data-lang="ig" aria-pressed="false" title="Igbo"><span class="lang-short">IG</span><span class="lang-full">Igbo</span></button>
+      </div>
       <button class="burger" data-i18n-aria="menu" aria-expanded="false" aria-controls="menu"><i></i><i></i><i></i></button>
     </div>
   </div>
@@ -32,7 +38,16 @@
       <button type="submit" data-i18n-aria="searchBtn"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
       <ul id="suggest" class="suggest" hidden></ul>
     </form>
-    <p class="popular"><span data-i18n="popular"></span> <button type="button" data-cat="m5" data-i18n="m5"></button><button type="button" data-cat="m1" data-i18n="m1"></button><button type="button" data-cat="m2" data-i18n="m2"></button><button type="button" data-cat="e1" data-i18n="e1"></button><button type="button" data-cat="e4" data-i18n="e4"></button></p>
+    <div class="popular" role="group" aria-labelledby="popular-label">
+      <p id="popular-label" class="popular-label" data-i18n="popular"></p>
+      <div class="popular-chips">
+        <button type="button" data-cat="m5" data-i18n="m5"></button>
+        <button type="button" data-cat="m1" data-i18n="m1"></button>
+        <button type="button" data-cat="m2" data-i18n="m2"></button>
+        <button type="button" data-cat="e1" data-i18n="e1"></button>
+        <button type="button" data-cat="e4" data-i18n="e4"></button>
+      </div>
+    </div>
     <p class="search-note" aria-live="polite"></p>
   </div>
   <div class="cf" role="region" data-i18n-aria="places">
@@ -44,7 +59,7 @@
 
 <section class="ap">
   <div class="ap-stage">
-    <h2 class="ap-title"><span class="ap-a" data-i18n="made"></span><span class="ap-slot" aria-hidden="true"></span><span class="ap-b">Ogun</span></h2>
+    <h2 class="ap-title"><span class="ap-a" data-i18n="made"></span><span class="ap-slot" aria-hidden="true"></span><span class="ap-b" data-i18n="state"></span></h2>
     <div class="ap-window">
       <img class="ap-bg" src="images/vendors/08-cassava.jpg" alt=""><div class="ap-shade"></div>
       <div class="ap-rings" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>

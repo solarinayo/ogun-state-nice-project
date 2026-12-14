@@ -52,13 +52,20 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    const onStorage = (e: StorageEvent) => {
-      if (e.key !== STORAGE_KEY && e.key !== LEGACY_LANDING_KEY) return;
+    const syncFromStorage = () => {
       const saved = readStoredLocale();
       if (saved) setLocaleState(saved);
     };
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== STORAGE_KEY && e.key !== LEGACY_LANDING_KEY) return;
+      syncFromStorage();
+    };
     window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
+    window.addEventListener('langchange', syncFromStorage);
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('langchange', syncFromStorage);
+    };
   }, []);
 
   const value = useMemo(

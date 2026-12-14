@@ -170,7 +170,7 @@ export function SupplierMaterialFields({
         <p className="portal-field-hint">Leave blank to use your business address.</p>
       </div>
       <PortalCheck id="supplier_deliver" checked={s.can_deliver} onChange={(can_deliver) => patch({ can_deliver })}>
-        We can deliver to construction sites within Ogun State.
+        We can deliver to factories, warehouses and plants within Ogun State.
       </PortalCheck>
       <PortalCheck id="supplier_quality" checked={s.quality_ack} onChange={(quality_ack) => patch({ quality_ack })}>
         I will supply materials that meet stated grades and safety standards · mislabeled or unsafe stock will not be
@@ -258,7 +258,7 @@ export function RenterSafetyFields({
         checked={r.has_safety_training}
         onChange={(has_safety_training) => patch({ has_safety_training })}
       >
-        Our on-site team has basic construction safety training (PPE, exclusion zones, spotters).
+        Our on-site team has basic industrial workplace safety training (PPE, exclusion zones, spotters).
       </PortalCheck>
       <div className="portal-field-row">
         <div className="portal-field">

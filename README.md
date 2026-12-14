@@ -1,6 +1,6 @@
 # OGUN NICE — Nigeria Innovation Cluster Exchange (Ogun State)
 
-One platform, two marketplaces on a single login: **Equipment Rental** and **Raw Materials**.
+One platform, two marketplaces on a single login: **industrial & manufacturing equipment hire** and **raw materials**.
 
 | Part | Tech | Folder |
 |---|---|---|

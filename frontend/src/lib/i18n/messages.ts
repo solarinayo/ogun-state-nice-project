@@ -127,7 +127,7 @@ const en: Dict = {
   'market.materials': 'Raw materials',
   'market.bookings': 'Bookings',
   'market.marketplace': 'Marketplace',
-  'market.hireList': 'Construction machines for hire',
+  'market.hireList': 'Industrial equipment for hire',
   'market.materialList': 'Cement, aggregates and supply',
   'market.listings': 'listings',
   'market.fixedHour': 'Fixed · per hour',
@@ -249,6 +249,16 @@ const en: Dict = {
 
   'common.cancel': 'Cancel',
   'common.save': 'Save',
+
+  'home.niceGuide.badge': 'NICE Guide',
+  'home.niceGuide.title': 'Answers before you pay',
+  'home.niceGuide.body':
+    'Hire, materials, escrow, and fees — plain language. Chat at checkout on a listing, or from the homepage.',
+  'home.niceGuide.browse': 'Browse marketplace',
+  'home.niceGuide.videoListing': 'Your listing photo',
+  'home.niceGuide.videoGuide': 'NICE Guide walkthrough',
+  'home.niceGuide.play': 'Play animation',
+  'home.niceGuide.pause': 'Pause animation',
 };
 
 const yo: Dict = {
@@ -317,6 +327,14 @@ const yo: Dict = {
   'settings.email': 'Ímeèlì',
   'settings.enterName': 'Tẹ orúkọ rẹ.',
   'settings.invalidEmail': 'Tẹ ímeèlì tó tọ́, bíi orukọ@iṣẹ́.com.',
+  'home.niceGuide.title': 'Dahun kí o tó san',
+  'home.niceGuide.body':
+    'Ìgbà ẹ̀rọ, ohun elo, escrow àti owó ìpamọ́ — ní èdè tó rọrùn. Bánisọ̀rọ̀ ní ìsanwó tàbí lórí àkọ́sílẹ̀.',
+  'home.niceGuide.browse': 'Ṣàwò ọjà',
+  'home.niceGuide.videoListing': 'Àwòrán àkọsilẹ rẹ',
+  'home.niceGuide.videoGuide': 'Àlàyé NICE Guide',
+  'home.niceGuide.play': 'Play ìṣàfilọlẹ̀',
+  'home.niceGuide.pause': 'Dádúró ìṣàfilọlẹ̀',
 };
 
 const ha: Dict = {
@@ -347,7 +365,7 @@ const ha: Dict = {
   'market.book': 'Yi booking',
   'market.order': 'Sayi',
   'market.chatVendor': 'Yi magana da mai sayarwa',
-  'market.hireList': 'Na\'urorin gini don hayar',
+  'market.hireList': 'Ẹ̀rọ ilé iṣẹ́ fún yíyá',
   'track.title': 'Bi a ke bi',
   'settings.languageHint': 'Zaɓi harshe don duk dashboard.',
   'auth.signIn': 'Shiga',
@@ -374,6 +392,14 @@ const ha: Dict = {
   'caution.refundable': 'Ajiya {amount} · za a mayar da ita bayan amintacciyar dawowa.',
   'settings.email': 'Imel',
   'settings.enterName': 'Shigar da sunanka.',
+  'home.niceGuide.title': 'Amsoshi kafin ka biya',
+  'home.niceGuide.body':
+    'Hayar, kayayyaki, escrow da kuɗaɗen gargadi — a sauƙaƙe. Yi taɗi a biyan kuɗi ko a shafin gida.',
+  'home.niceGuide.browse': 'Bincika kasuwa',
+  'home.niceGuide.videoListing': 'Hoton jerin ka',
+  'home.niceGuide.videoGuide': 'Bayanin NICE Guide',
+  'home.niceGuide.play': 'Kunna hoto mai motsi',
+  'home.niceGuide.pause': 'Tsayar da hoto mai motsi',
 };
 
 const ig: Dict = {
@@ -430,6 +456,14 @@ const ig: Dict = {
   'caution.refundable': 'Ego echekwa {amount} · a ga-eweghachi mgbe ngwaọrụ lọghachiri nchekwa.',
   'settings.email': 'Email/Imel',
   'settings.enterName': 'Tinye aha gị.',
+  'home.niceGuide.title': 'Azịza tupu ịkwụ ụgwọ',
+  'home.niceGuide.body':
+    'Mbanye ngwaọrụ, ihe owuwu, escrow na ụgwọ nchekwa — n\'asụsụ dị mfe. Kparịta ụka na ịkwụ ụgwọ ma ọ bụ n\'ibe mmalite.',
+  'home.niceGuide.browse': 'Lelee ahịa',
+  'home.niceGuide.videoListing': 'Foto ndepụta gị',
+  'home.niceGuide.videoGuide': 'Ntuziaka NICE Guide',
+  'home.niceGuide.play': 'Kpọọ ihe nkiri',
+  'home.niceGuide.pause': 'Kwụsị ihe nkiri',
 };
 
 const PACKS: Record<AppLocale, Dict> = { en, yo, ha, ig };
