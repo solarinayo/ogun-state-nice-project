@@ -56,6 +56,13 @@ function PortalLoginScreenInner({
   const { login, loginWithGoogle } = useAuth();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const isDemoPersona = persona?.id === 'customer' || persona?.id === 'vendor';
+  const [email, setEmail] = useState(() =>
+    persona && persona.id !== 'admin' ? persona.defaultEmail : '',
+  );
+  const [password, setPassword] = useState(() =>
+    isDemoPersona && persona ? persona.defaultDemoPassword : '',
+  );
 
   const { t } = useLocale();
   const side = persona ? PERSONA_SIDE[persona.id] ?? DEFAULT_SIDE : DEFAULT_SIDE;
@@ -140,10 +147,11 @@ function PortalLoginScreenInner({
             name="email"
             type="text"
             inputMode="email"
-            autoComplete="email"
+            autoComplete="username email"
             required
             placeholder={t('auth.emailPlaceholder')}
-            defaultValue={persona?.id === 'admin' ? undefined : persona?.defaultEmail}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
           />
         </div>
         <div className="portal-field">
@@ -156,12 +164,25 @@ function PortalLoginScreenInner({
             placeholder={t('auth.passwordPlaceholder')}
             showLabel={t('auth.showPassword')}
             hideLabel={t('auth.hidePassword')}
-            defaultValue={
-              showDemoHints && persona && persona.id !== 'admin' ? persona.defaultDemoPassword : undefined
-            }
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
           />
         </div>
-        {showDemoHints && persona && persona.id !== 'admin' ? (
+        {isDemoPersona && persona ? (
+          <p className="portal-field-hint" style={{ color: '#059669', fontWeight: 500 }}>
+            {t('auth.demoFilled')}: {persona.defaultEmail} ·{' '}
+            <button
+              type="button"
+              className="portal-link-btn"
+              onClick={() => {
+                setEmail(persona.defaultEmail);
+                setPassword(persona.defaultDemoPassword);
+              }}
+            >
+              {t('auth.refillDemo')}
+            </button>
+          </p>
+        ) : showDemoHints && persona && persona.id !== 'admin' ? (
           <p className="portal-field-hint" style={{ color: '#059669', fontWeight: 500 }}>
             Demo: {persona.defaultEmail} / {persona.defaultDemoPassword}
           </p>

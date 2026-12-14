@@ -34,11 +34,16 @@
   });
 
   // Header border and mobile menu
-  const nav = $('.nav'), menu = $('#menu'), burger = $('.burger');
+  const nav = $('.nav'), menu = $('#menu'), burger = $('.burger'), navShell = $('.nav-shell');
   addEventListener('scroll', () => nav.classList.toggle('scrolled', scrollY > 8), { passive: true });
-  const setMenu = open => { menu.classList.toggle('open', open); burger.setAttribute('aria-expanded', open); };
-  burger.addEventListener('click', () => setMenu(!menu.classList.contains('open')));
-  menu.addEventListener('click', e => e.target.closest('a') && setMenu(false));
+  const setMenu = open => {
+    if (!menu || !burger) return;
+    menu.classList.toggle('open', open);
+    burger.setAttribute('aria-expanded', String(open));
+    navShell?.classList.toggle('menu-open', open);
+  };
+  burger?.addEventListener('click', () => setMenu(!menu?.classList.contains('open')));
+  menu?.addEventListener('click', e => e.target.closest('a') && setMenu(false));
   addEventListener('keydown', e => e.key === 'Escape' && setMenu(false));
 
   // Reveal on scroll
