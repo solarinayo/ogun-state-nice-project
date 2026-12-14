@@ -3,8 +3,10 @@
 import Image from 'next/image';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { ImagePlus, Loader2, Package, Truck, Upload, X } from 'lucide-react';
+import { CautionFeeNotice } from '@/components/marketplace/CautionFeeNotice';
 import { APP_DISPLAY_NAME, OGUN_COLORS } from '@/lib/brand';
 import type { ListingKind } from '@/lib/demo-assets';
+import { niceInputClass } from '@/lib/nice-form';
 
 export type StudioListingRef = {
   id: string;
@@ -29,7 +31,7 @@ export type ListingDraft = {
   description: string;
   price: string;
   unit: string;
-  /** Movable equipment — refundable caution held in escrow */
+  /** Movable equipment · refundable caution held in escrow */
   cautionFee: string;
   mobility: 'movable' | 'stationary';
   images: ListingImage[];
@@ -67,12 +69,6 @@ function emptyDraft(kind: ListingKind): ListingDraft {
     mobility: 'movable',
     images: [],
   };
-}
-
-function fieldClass(errored?: boolean) {
-  return `mt-1.5 w-full rounded-2xl border bg-card px-4 py-3 text-[15px] text-foreground outline-none transition-shadow focus:ring-2 ${
-    errored ? 'border-red-400 focus:ring-red-200' : 'border-[var(--border)] focus:ring-[#0AA516]/30'
-  }`;
 }
 
 export function InlineMarketplaceStudio({
@@ -151,7 +147,7 @@ export function InlineMarketplaceStudio({
     if (!draft.location.trim()) e.location = 'Location is required';
     if (!draft.price.trim() || Number.isNaN(Number(draft.price))) e.price = 'Enter a valid price';
     if (draft.images.length === 0) e.images = 'Upload at least one real photo';
-    if (draft.images.some((img) => img.fromDemo)) e.images = 'Use photos you took — demo art is not allowed';
+    if (draft.images.some((img) => img.fromDemo)) e.images = 'Use photos you took · demo art is not allowed';
     if (kind === 'equipment' && draft.mobility === 'movable' && draft.cautionFee.trim()) {
       if (Number.isNaN(Number(draft.cautionFee)) || Number(draft.cautionFee) < 0) {
         e.cautionFee = 'Enter a valid caution amount (or leave empty)';
@@ -171,8 +167,8 @@ export function InlineMarketplaceStudio({
     onSaved?.(draft, editListing?.id ?? null);
     onToast(
       editListing
-        ? 'Listing updated — pending admin approval.'
-        : `${draft.kind === 'equipment' ? 'Equipment' : 'Material'} listing submitted — pending admin approval.`,
+        ? 'Listing updated · pending admin approval.'
+        : `${draft.kind === 'equipment' ? 'Equipment' : 'Material'} listing submitted · pending admin approval.`,
     );
     if (!editListing) setDraft(emptyDraft(kind));
   };
@@ -240,7 +236,7 @@ export function InlineMarketplaceStudio({
             <label className="sm:col-span-2 block text-sm font-medium text-foreground">
               Title
               <input
-                className={fieldClass(!!errors.title)}
+                className={niceInputClass({ error: !!errors.title })}
                 value={draft.title}
                 onChange={(ev) => patch({ title: ev.target.value })}
                 placeholder={kind === 'equipment' ? '20-tonne excavator with operator' : 'Sharp sand (delivery)'}
@@ -250,7 +246,7 @@ export function InlineMarketplaceStudio({
             <label className="block text-sm font-medium text-foreground">
               Category
               <select
-                className={fieldClass()}
+                className={niceInputClass({})}
                 value={draft.category}
                 onChange={(ev) => patch({ category: ev.target.value })}
               >
@@ -261,14 +257,14 @@ export function InlineMarketplaceStudio({
             </label>
             <label className="block text-sm font-medium text-foreground">
               Location (LGA / city)
-              <input className={fieldClass(!!errors.location)} value={draft.location} onChange={(ev) => patch({ location: ev.target.value })} />
+              <input className={niceInputClass({ error: !!errors.location })} value={draft.location} onChange={(ev) => patch({ location: ev.target.value })} />
               {errors.location ? <span className="mt-1 text-xs text-red-600">{errors.location}</span> : null}
             </label>
             <label className="block text-sm font-medium text-foreground">
               {priceLabel}
               <input
                 inputMode="decimal"
-                className={fieldClass(!!errors.price)}
+                className={niceInputClass({ error: !!errors.price })}
                 value={draft.price}
                 onChange={(ev) => patch({ price: ev.target.value })}
                 placeholder="50000"
@@ -278,33 +274,38 @@ export function InlineMarketplaceStudio({
             {kind === 'material' ? (
               <label className="block text-sm font-medium text-foreground">
                 Unit
-                <input className={fieldClass()} value={draft.unit} onChange={(ev) => patch({ unit: ev.target.value })} placeholder="tonne, bag, trip…" />
+                <input className={niceInputClass({})} value={draft.unit} onChange={(ev) => patch({ unit: ev.target.value })} placeholder="tonne, bag, trip…" />
               </label>
             ) : (
               <>
                 <label className="block text-sm font-medium text-foreground">
                   Plant type
                   <select
-                    className={fieldClass()}
+                    className={niceInputClass({})}
                     value={draft.mobility}
                     onChange={(ev) => patch({ mobility: ev.target.value as 'movable' | 'stationary' })}
                   >
-                    <option value="movable">Movable — daily hire</option>
-                    <option value="stationary">Stationary — hourly</option>
+                    <option value="movable">Movable · daily hire</option>
+                    <option value="stationary">Stationary · hourly</option>
                   </select>
                 </label>
                 {draft.mobility === 'movable' ? (
-                  <label className="block text-sm font-medium text-foreground">
-                    Caution fee (NGN, refundable)
-                    <input
-                      inputMode="decimal"
-                      className={fieldClass(!!errors.cautionFee)}
-                      value={draft.cautionFee}
-                      onChange={(ev) => patch({ cautionFee: ev.target.value })}
-                      placeholder="e.g. 100000"
-                    />
-                    {errors.cautionFee ? <span className="mt-1 text-xs text-red-600">{errors.cautionFee}</span> : null}
-                  </label>
+                  <div className="sm:col-span-2 grid w-full gap-3">
+                    <label className="block text-sm font-bold text-foreground">
+                      Caution fee (NGN, refundable)
+                      <input
+                        inputMode="decimal"
+                        className={niceInputClass({ error: !!errors.cautionFee })}
+                        value={draft.cautionFee}
+                        onChange={(ev) => patch({ cautionFee: ev.target.value })}
+                        placeholder="e.g. 100000"
+                      />
+                      {errors.cautionFee ? <span className="mt-1 text-xs font-semibold text-red-600">{errors.cautionFee}</span> : null}
+                    </label>
+                    {draft.cautionFee.trim() && !Number.isNaN(Number(draft.cautionFee)) && Number(draft.cautionFee) > 0 ? (
+                      <CautionFeeNotice amountNgn={Number(draft.cautionFee)} />
+                    ) : null}
+                  </div>
                 ) : null}
               </>
             )}
@@ -312,7 +313,7 @@ export function InlineMarketplaceStudio({
               Description
               <textarea
                 rows={3}
-                className={fieldClass()}
+                className={niceInputClass({})}
                 value={draft.description}
                 onChange={(ev) => patch({ description: ev.target.value })}
                 placeholder="Condition, availability, delivery notes…"
@@ -325,7 +326,7 @@ export function InlineMarketplaceStudio({
               <ImagePlus className="h-4 w-4 text-[#0AA516]" aria-hidden />
               Photos
             </h2>
-            <p className="mt-1 text-xs text-muted-foreground">Your own JPEG/PNG — no illustrations.</p>
+            <p className="mt-1 text-xs text-muted-foreground">Your own JPEG/PNG · no illustrations.</p>
             {errors.images ? <p className="mt-2 text-xs font-medium text-red-600">{errors.images}</p> : null}
 
             <input
@@ -383,7 +384,7 @@ export function InlineMarketplaceStudio({
               ) : (
                 <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-sm text-muted-foreground">
                   <ImagePlus className="h-10 w-10 text-[#0AA516]/50" />
-                  Live preview — add a photo
+                  Live preview · add a photo
                 </div>
               )}
               <span className="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-[#15492D]">
@@ -394,7 +395,7 @@ export function InlineMarketplaceStudio({
               <h3 className="text-lg font-semibold text-foreground">{draft.title || 'Listing title'}</h3>
               <p className="text-sm text-muted-foreground">{draft.category} · {draft.location || 'Location'}</p>
               <p className="text-xl font-bold text-[#0AA516]">
-                {draft.price ? `₦${Number(draft.price).toLocaleString()}` : '—'}
+                {draft.price ? `₦${Number(draft.price).toLocaleString()}` : '–'}
                 <span className="text-sm font-medium text-muted-foreground"> / {kind === 'equipment' ? 'day' : draft.unit}</span>
               </p>
               <p className="text-sm text-muted-foreground">{draft.description || 'Description appears here.'}</p>
@@ -403,10 +404,10 @@ export function InlineMarketplaceStudio({
               </p>
             </div>
           </div>
-          {draft.mobility === 'movable' && draft.cautionFee ? (
-            <p className="mt-3 text-center text-[11px] text-muted-foreground">
-              Caution {Number(draft.cautionFee).toLocaleString()} NGN — refunded when machine returns safely.
-            </p>
+          {draft.mobility === 'movable' && draft.cautionFee.trim() && !Number.isNaN(Number(draft.cautionFee)) && Number(draft.cautionFee) > 0 ? (
+            <div className="mt-3 w-full">
+              <CautionFeeNotice amountNgn={Number(draft.cautionFee)} />
+            </div>
           ) : null}
         </aside>
       </div>

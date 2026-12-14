@@ -1,7 +1,7 @@
 import type { Offer } from '@/components/ui/offer-carousel';
 import { catalogImageSrc } from '@/lib/catalog-image';
 
-/** Featured marketplace tiles — local demo art (always loads). */
+/** Featured marketplace tiles · local demo art (always loads). */
 export const MARKETPLACE_OFFERS: Offer[] = [
   {
     id: 'excavator',
@@ -32,7 +32,7 @@ export const MARKETPLACE_OFFERS: Offer[] = [
     imageSrc: catalogImageSrc('granite'),
     imageAlt: 'Pile of granite aggregate',
     tag: 'Raw materials',
-    title: 'Granite — 12 tonnes',
+    title: 'Granite · 12 tonnes',
     description: 'Quarry-direct supply with delivery to site.',
     brandLogoSrc: '/demo/material-granite.svg',
     brandName: 'Demo Supplier',
@@ -44,7 +44,7 @@ export const MARKETPLACE_OFFERS: Offer[] = [
     imageSrc: catalogImageSrc('cement'),
     imageAlt: 'Stacked cement bags',
     tag: 'Raw materials',
-    title: 'Cement — 100 bags',
+    title: 'Cement · 100 bags',
     description: 'Bulk pricing · Ijebu-Ode & Ota delivery.',
     brandLogoSrc: '/demo/material-cement.svg',
     brandName: 'Materials hub',
@@ -80,7 +80,7 @@ export const MARKETPLACE_OFFERS: Offer[] = [
     imageSrc: catalogImageSrc('iron-rods'),
     imageAlt: 'Bundled reinforcement steel rods',
     tag: 'Industrial raw materials',
-    title: 'Iron rods — per tonne',
+    title: 'Iron rods · per tonne',
     description: '12mm reinforcement · delivered to site.',
     brandLogoSrc: '/demo/material-rods.svg',
     brandName: 'SteelMart Ogun',

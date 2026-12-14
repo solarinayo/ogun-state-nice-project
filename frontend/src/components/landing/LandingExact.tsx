@@ -4,8 +4,19 @@ import Script from 'next/script';
 import { useEffect } from 'react';
 import { API_URL } from '@/lib/config';
 
-const FONT_HREF =
-  'https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap';
+function syncLandingLangFromStorage() {
+  try {
+    const saved = localStorage.getItem('nice_locale') || localStorage.getItem('nice-lang');
+    if (!saved) return;
+    const sel = document.getElementById('lang') as HTMLSelectElement | null;
+    if (sel && sel.value !== saved) {
+      sel.value = saved;
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  } catch {
+    /* ignore */
+  }
+}
 
 export function LandingExact({
   beforeFooterHtml,
@@ -17,36 +28,14 @@ export function LandingExact({
   children?: React.ReactNode;
 }) {
   useEffect(() => {
-    const prevBodyClass = document.body.className;
-    document.body.className = '';
-    document.body.style.margin = '0';
-
-    let style = document.querySelector<HTMLLinkElement>('link[data-landing-exact-css]');
-    if (!style) {
-      style = document.createElement('link');
-      style.rel = 'stylesheet';
-      style.href = '/ogun-nice-landing/styles.css';
-      style.setAttribute('data-landing-exact-css', '1');
-      document.head.appendChild(style);
-    }
-
-    let font = document.querySelector<HTMLLinkElement>('link[data-landing-exact-font]');
-    if (!font) {
-      font = document.createElement('link');
-      font.rel = 'stylesheet';
-      font.href = FONT_HREF;
-      font.setAttribute('data-landing-exact-font', '1');
-      document.head.appendChild(font);
-    }
-
-    return () => {
-      document.body.className = prevBodyClass;
-      document.body.style.margin = '';
-    };
+    syncLandingLangFromStorage();
+    const onLocale = () => syncLandingLangFromStorage();
+    window.addEventListener('nice-locale-change', onLocale);
+    return () => window.removeEventListener('nice-locale-change', onLocale);
   }, []);
 
   return (
-    <>
+    <div className="landing-exact-root">
       <div dangerouslySetInnerHTML={{ __html: beforeFooterHtml }} suppressHydrationWarning />
       {children}
       {footerHtml ? <div dangerouslySetInnerHTML={{ __html: footerHtml }} suppressHydrationWarning /> : null}
@@ -56,6 +45,6 @@ export function LandingExact({
       <Script src="/ogun-nice-landing/i18n.js" strategy="beforeInteractive" />
       <Script src="/ogun-nice-landing/script.js" strategy="afterInteractive" />
       <Script src="/ogun-nice-landing/nice-bridge.js" strategy="afterInteractive" />
-    </>
+    </div>
   );
 }

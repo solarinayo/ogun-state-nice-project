@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { getAuthErrorMessage } from '@/contexts/AuthContext';
+import { niceFieldClass, niceInputClass, niceLabelClass } from '@/lib/nice-form';
 import {
   listAdminApplications,
   reviewApplication,
@@ -152,40 +153,40 @@ export function AdminApprovalsView({ onToast }: { onToast: (msg: string) => void
               <dl className="mt-4 space-y-2 text-[13px]">
                 <div>
                   <dt className="font-semibold text-muted-foreground">CAC / RC</dt>
-                  <dd>{selected.compliance.cac_number || '—'}</dd>
+                  <dd>{selected.compliance.cac_number || 'N/A'}</dd>
                 </div>
                 <div>
                   <dt className="font-semibold text-muted-foreground">Payout name</dt>
-                  <dd>{selected.compliance.payout_account_name || '—'}</dd>
+                  <dd>{selected.compliance.payout_account_name || 'N/A'}</dd>
                 </div>
                 <div>
                   <dt className="font-semibold text-muted-foreground">Safety officer</dt>
                   <dd>
-                    {selected.compliance.safety_officer_name || '—'}
+                    {selected.compliance.safety_officer_name || 'N/A'}
                     {selected.compliance.safety_officer_phone ? ` (${selected.compliance.safety_officer_phone})` : ''}
                   </dd>
                 </div>
                 <div>
                   <dt className="font-semibold text-muted-foreground">City</dt>
-                  <dd>{selected.city || '—'}</dd>
+                  <dd>{selected.city || 'N/A'}</dd>
                 </div>
                 {selected.compliance.litigation_declared ? (
                   <div>
                     <dt className="font-semibold text-[var(--fy-amber)]">Litigation disclosed</dt>
-                    <dd>{selected.compliance.litigation_details || 'Yes — see vendor'}</dd>
+                    <dd>{selected.compliance.litigation_details || 'Yes, see vendor'}</dd>
                   </div>
                 ) : null}
               </dl>
-              <label className="mt-4 block text-[12px] font-semibold" htmlFor="admin-notes">
-                Notes to vendor
-              </label>
+              <label className={`${niceFieldClass} mt-4`} htmlFor="admin-notes">
+                <span className={niceLabelClass}>Notes to vendor</span>
               <textarea
                 id="admin-notes"
-                className="fy-focus-in mt-1.5 min-h-[80px] w-full resize-y rounded-[14px] bg-muted px-3 py-2.5 text-[13px]"
+                className={niceInputClass({ multiline: true, className: 'min-h-[80px] text-[14px]' })}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Optional message when requesting more information"
               />
+              </label>
               <div className="mt-4 flex flex-wrap gap-2">
                 <button
                   type="button"

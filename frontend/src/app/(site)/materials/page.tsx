@@ -9,7 +9,7 @@ function MaterialsRedirect() {
   const { user, loading } = useAuth();
   const router = useRouter();
   const params = useSearchParams();
-  const q = params.get('q') ?? undefined;
+  const q = params?.get('q') ?? undefined;
 
   useEffect(() => {
     if (loading) return;

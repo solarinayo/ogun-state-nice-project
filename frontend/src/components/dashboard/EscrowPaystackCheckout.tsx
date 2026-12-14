@@ -23,13 +23,13 @@ const DEMO_ITEMS: Record<
   { title: string; vendor: string; defaultAmount: number; blurb: string }
 > = {
   equipment_booking: {
-    title: 'Excavator (20-tonne) — 3 day hire',
+    title: 'Excavator (20-tonne) · 3 day hire',
     vendor: 'Demo Vendor Ltd',
     defaultAmount: 185_000,
     blurb: 'Rental held in escrow until equipment is returned and owner confirms completion.',
   },
   material_order: {
-    title: 'Granite aggregate — 12 tonnes',
+    title: 'Granite aggregate · 12 tonnes',
     vendor: 'Demo Supplier',
     defaultAmount: 96_000,
     blurb: 'Payment held until delivery is confirmed on site.',
@@ -91,7 +91,7 @@ export function EscrowPaystackCheckout({
           Pay with Paystack · {APP_DISPLAY_NAME} escrow
         </h1>
         <p className="mt-2 text-[15px] text-muted-foreground">
-          Pick a listing, apply a cluster promo, then pay in the Paystack popup (not a redirect) — funds stay in escrow until you confirm hire or delivery.
+          Pick a listing, apply a cluster promo, then pay in the Paystack popup (not a redirect) · funds stay in escrow until you confirm hire or delivery.
         </p>
       </header>
 
@@ -144,7 +144,7 @@ export function EscrowPaystackCheckout({
         shipping={OGUN_ESCROW_SHIPPING}
         height="auto"
         className="px-0"
-        onApply={(code, saving) => onToast(`${code} applied — save ${formatNgn(saving)}`)}
+        onApply={(code, saving) => onToast(`${code} applied · save ${formatNgn(saving)}`)}
         onPlaceOrder={(total) => {
           void payWithAmount(Math.max(1, Math.round(total))).catch(() => {
             setCheckoutKey((k) => k + 1);

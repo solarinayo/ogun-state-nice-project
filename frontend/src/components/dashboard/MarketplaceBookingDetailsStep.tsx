@@ -4,15 +4,22 @@ import {
   ArrowLeft,
   ArrowRight,
   Clock,
+  CreditCard,
+  Loader2,
   MapPin,
+  MessageCircle,
   Package,
   Phone,
   ShieldCheck,
   Truck,
+  UserCircle2,
 } from 'lucide-react';
+import { CautionFeeNotice } from '@/components/marketplace/CautionFeeNotice';
 import { CatalogImage } from '@/components/marketplace/CatalogImage';
+import { useLocale } from '@/contexts/LocaleContext';
 import { rateLabel, type CatalogProduct } from '@/lib/marketplace-catalog';
 import { formatNgn } from '@/lib/paystack-escrow';
+import { niceFieldClass, niceInputClass, niceLabelClass } from '@/lib/nice-form';
 
 export type DeliveryWindow = 'morning' | 'afternoon' | 'evening' | 'flexible';
 
@@ -40,7 +47,7 @@ export type BookingDraft = {
   termsAccepted: boolean;
 };
 
-export type DetailStep = 'contact' | 'schedule' | 'site' | 'confirm';
+export type DetailStep = 'booking' | 'site' | 'confirm';
 
 const OGUN_LGAS = [
   'Abeokuta North',
@@ -65,25 +72,23 @@ const OGUN_LGAS = [
   'Yewa South',
 ] as const;
 
-function fieldClass(extra = '') {
-  return `fy-focus h-12 w-full rounded-2xl border border-transparent bg-muted px-4 text-[15px] outline-none transition focus:border-[#0AA516]/40 focus:ring-2 focus:ring-[#0AA516]/15 ${extra}`;
-}
-
 export function OnboardProgress({
   label,
   index,
   total,
+  stepLabel,
 }: {
   label: string;
   index: number;
   total: number;
+  stepLabel: (key: string, vars?: Record<string, string>) => string;
 }) {
   return (
     <div className="mb-6" aria-live="polite">
       <div className="mb-2 flex items-center justify-between text-[12px]">
         <strong className="text-foreground">{label}</strong>
         <span className="font-medium text-muted-foreground">
-          {index} of {total}
+          {stepLabel('booking.stepOf', { index: String(index), total: String(total) })}
         </span>
       </div>
       <div className="flex gap-1.5" aria-hidden="true">
@@ -98,13 +103,6 @@ export function OnboardProgress({
   );
 }
 
-const STEP_COPY: Record<DetailStep, { title: string; sub: string }> = {
-  contact: { title: 'Your contact', sub: 'Name and phone.' },
-  schedule: { title: 'Schedule', sub: 'When you need it.' },
-  site: { title: 'Site', sub: 'Where to deliver.' },
-  confirm: { title: 'Review', sub: 'Then pay with escrow.' },
-};
-
 export function MarketplaceBookingDetailsStep({
   draft,
   setDraft,
@@ -112,6 +110,12 @@ export function MarketplaceBookingDetailsStep({
   detailIndex,
   pricing,
   bookLabel,
+  checkoutEmail,
+  onCheckoutEmailChange,
+  paystackEmailLocked,
+  paying,
+  payLabel,
+  onChatVendor,
   onBack,
   onNext,
 }: {
@@ -121,25 +125,48 @@ export function MarketplaceBookingDetailsStep({
   detailIndex: number;
   pricing: { amount: number; breakdown: string } | null;
   bookLabel: string;
+  checkoutEmail: string;
+  onCheckoutEmailChange: (email: string) => void;
+  paystackEmailLocked: boolean;
+  paying?: boolean;
+  payLabel: string;
+  onChatVendor: () => void;
   onBack: () => void;
   onNext: () => void;
 }) {
-  const copy = STEP_COPY[detailStep];
+  const { t } = useLocale();
+  const stepCopy: Record<DetailStep, { title: string; sub: string }> = {
+    booking: { title: t('booking.step.contact.title'), sub: t('booking.step.contact.sub') },
+    site: { title: t('booking.step.site.title'), sub: t('booking.step.site.sub') },
+    confirm: { title: t('booking.step.review.title'), sub: t('booking.step.review.sub') },
+  };
+  const copy = stepCopy[detailStep];
   const p = draft.product;
   const showWindow =
     draft.needDelivery || p.kind === 'material' || p.mobility === 'movable';
 
   return (
-    <div className="mx-auto w-full max-w-lg">
-      <OnboardProgress label={copy.title} index={detailIndex} total={4} />
+    <div className="mx-auto w-full max-w-3xl">
+      <OnboardProgress label={copy.title} index={detailIndex} total={3} stepLabel={t} />
 
       <div className="mb-5 flex gap-3 rounded-[16px] border border-[var(--border)] bg-card p-3">
         <div className="h-16 w-20 shrink-0 overflow-hidden rounded-xl bg-muted">
-          <CatalogImage productId={p.id} src={p.imageSrc} alt="" className="h-full w-full object-cover" />
+          <CatalogImage
+            productId={p.id}
+            src={p.imageSrc}
+            alt=""
+            kind={p.kind}
+            className="h-full w-full object-cover"
+          />
         </div>
-        <div className="min-w-0 text-[13px]">
+        <div className="min-w-0 flex-1 text-[13px]">
           <p className="font-semibold leading-snug">{p.title}</p>
           <p className="text-muted-foreground">{rateLabel(p)}</p>
+          {p.cautionFeeNgn ? (
+            <p className="mt-2 text-[13px] font-bold leading-snug text-[#15492D]">
+              {t('caution.refundable', { amount: formatNgn(p.cautionFeeNgn) })}
+            </p>
+          ) : null}
         </div>
       </div>
 
@@ -147,58 +174,69 @@ export function MarketplaceBookingDetailsStep({
       <p className="mt-2 text-[14px] text-muted-foreground">{copy.sub}</p>
 
       <div className="mt-6 grid gap-4">
-        {detailStep === 'contact' ? (
+        {detailStep === 'booking' ? (
           <>
-            <label className="grid gap-1.5">
-              <span className="text-[13px] font-semibold">Full name</span>
-              <input
-                value={draft.contactName}
-                onChange={(e) => setDraft({ ...draft, contactName: e.target.value })}
-                autoComplete="name"
-                className={fieldClass()}
-              />
-            </label>
-            <label className="grid gap-1.5">
-              <span className="flex items-center gap-1.5 text-[13px] font-semibold">
-                <Phone className="h-3.5 w-3.5" />
-                Phone
-              </span>
-              <input
-                type="tel"
-                placeholder="0803 000 0000"
-                value={draft.contactPhone}
-                onChange={(e) => setDraft({ ...draft, contactPhone: e.target.value })}
-                className={fieldClass()}
-              />
-            </label>
-            <label className="grid gap-1.5">
-              <span className="text-[13px] font-semibold">Email</span>
-              <input
-                type="email"
-                value={draft.contactEmail}
-                onChange={(e) => setDraft({ ...draft, contactEmail: e.target.value })}
-                className={fieldClass()}
-              />
-            </label>
-            <label className="grid gap-1.5">
-              <span className="text-[13px] font-semibold">Project (optional)</span>
-              <input
-                value={draft.companyOrProject}
-                onChange={(e) => setDraft({ ...draft, companyOrProject: e.target.value })}
-                className={fieldClass()}
-              />
-            </label>
-          </>
-        ) : null}
+            <div className="flex items-start gap-3 rounded-2xl border border-[#0AA516]/25 bg-[#0AA516]/[0.06] px-4 py-3.5 text-[13px] leading-relaxed text-[#15492D]">
+              <UserCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#0AA516]" aria-hidden />
+              <p>
+                <strong className="font-semibold">{t('booking.fromAccount')}</strong> {t('booking.fromAccountBody')}
+              </p>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="grid gap-1.5 sm:col-span-2 lg:col-span-1">
+                <span className="text-[13px] font-semibold">{t('booking.fullName')}</span>
+                <input
+                  value={draft.contactName}
+                  onChange={(e) => setDraft({ ...draft, contactName: e.target.value })}
+                  autoComplete="name"
+                  className={niceInputClass({})}
+                />
+              </label>
+              <label className="grid gap-1.5 sm:col-span-2 lg:col-span-1">
+                <span className="flex items-center gap-1.5 text-[13px] font-semibold">
+                  <Phone className="h-3.5 w-3.5" />
+                  {t('booking.phone')}
+                </span>
+                <input
+                  type="tel"
+                  placeholder="0803 000 0000"
+                  value={draft.contactPhone}
+                  onChange={(e) => setDraft({ ...draft, contactPhone: e.target.value })}
+                  autoComplete="tel"
+                  className={niceInputClass({})}
+                />
+              </label>
+              <label className="grid gap-1.5 sm:col-span-2 lg:col-span-1">
+                <span className="text-[13px] font-semibold">{t('booking.email')}</span>
+                <input
+                  type="email"
+                  value={draft.contactEmail}
+                  onChange={(e) => setDraft({ ...draft, contactEmail: e.target.value })}
+                  autoComplete="email"
+                  className={niceInputClass({})}
+                />
+              </label>
+              <label className="grid gap-1.5 sm:col-span-2 lg:col-span-1">
+                <span className="text-[13px] font-semibold">{t('booking.project')}</span>
+                <input
+                  placeholder={t('booking.projectPlaceholder')}
+                  value={draft.companyOrProject}
+                  onChange={(e) => setDraft({ ...draft, companyOrProject: e.target.value })}
+                  className={niceInputClass({})}
+                />
+              </label>
+            </div>
 
-        {detailStep === 'schedule' ? (
-          <>
+            <div className="border-t border-border pt-6">
+              <p className="mb-4 text-[13px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+                {t('booking.schedule')}
+              </p>
             {p.kind === 'equipment' && p.mobility === 'stationary' ? (
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="grid gap-1.5">
                   <span className="flex items-center gap-1 text-[13px] font-semibold">
                     <Clock className="h-4 w-4" />
-                    Hours
+                    {t('booking.hours')}
                   </span>
                   <input
                     type="number"
@@ -207,16 +245,16 @@ export function MarketplaceBookingDetailsStep({
                     onChange={(e) =>
                       setDraft({ ...draft, hours: Math.max(1, Number(e.target.value) || 1) })
                     }
-                    className={fieldClass()}
+                    className={niceInputClass({})}
                   />
                 </label>
                 <label className="grid gap-1.5">
-                  <span className="text-[13px] font-semibold">Start</span>
+                  <span className="text-[13px] font-semibold">{t('booking.start')}</span>
                   <input
                     type="date"
                     value={draft.startDate}
                     onChange={(e) => setDraft({ ...draft, startDate: e.target.value })}
-                    className={fieldClass()}
+                    className={niceInputClass({})}
                   />
                 </label>
               </div>
@@ -225,25 +263,25 @@ export function MarketplaceBookingDetailsStep({
             {p.kind === 'equipment' && p.mobility === 'movable' ? (
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="grid gap-1.5">
-                  <span className="text-[13px] font-semibold">Start</span>
+                  <span className="text-[13px] font-semibold">{t('booking.start')}</span>
                   <input
                     type="date"
                     value={draft.startDate}
                     onChange={(e) => setDraft({ ...draft, startDate: e.target.value })}
-                    className={fieldClass()}
+                    className={niceInputClass({})}
                   />
                 </label>
                 <label className="grid gap-1.5">
                   <span className="flex items-center gap-1 text-[13px] font-semibold">
                     <Truck className="h-4 w-4" />
-                    Return
+                    {t('booking.return')}
                   </span>
                   <input
                     type="date"
                     value={draft.endDate}
                     min={draft.startDate}
                     onChange={(e) => setDraft({ ...draft, endDate: e.target.value })}
-                    className={fieldClass()}
+                    className={niceInputClass({})}
                   />
                 </label>
                 <label className="sm:col-span-2 flex items-center gap-3 rounded-2xl bg-muted px-3 py-2.5 text-[14px]">
@@ -253,7 +291,7 @@ export function MarketplaceBookingDetailsStep({
                     onChange={(e) => setDraft({ ...draft, needDelivery: e.target.checked })}
                     className="accent-[#0AA516]"
                   />
-                  Delivery & return
+                  {t('booking.deliveryReturn')}
                 </label>
                 <label className="sm:col-span-2 flex items-center gap-3 rounded-2xl bg-muted px-3 py-2.5 text-[14px]">
                   <input
@@ -262,12 +300,10 @@ export function MarketplaceBookingDetailsStep({
                     onChange={(e) => setDraft({ ...draft, needOperator: e.target.checked })}
                     className="accent-[#0AA516]"
                   />
-                  Need operator
+                  {t('booking.needOperator')}
                 </label>
                 {p.cautionFeeNgn ? (
-                  <p className="sm:col-span-2 text-[12.5px] text-muted-foreground">
-                    Caution {formatNgn(p.cautionFeeNgn)} — refundable after safe return.
-                  </p>
+                  <CautionFeeNotice amountNgn={p.cautionFeeNgn} className="sm:col-span-2" />
                 ) : null}
               </div>
             ) : null}
@@ -277,7 +313,7 @@ export function MarketplaceBookingDetailsStep({
                 <label className="grid gap-1.5">
                   <span className="flex items-center gap-1 text-[13px] font-semibold">
                     <Package className="h-4 w-4" />
-                    Qty ({p.unit})
+                    {t('booking.qty', { unit: p.unit ?? '' })}
                   </span>
                   <input
                     type="number"
@@ -289,16 +325,16 @@ export function MarketplaceBookingDetailsStep({
                         quantity: Math.max(p.minQty ?? 1, Number(e.target.value) || 1),
                       })
                     }
-                    className={fieldClass()}
+                    className={niceInputClass({})}
                   />
                 </label>
                 <label className="grid gap-1.5">
-                  <span className="text-[13px] font-semibold">By</span>
+                  <span className="text-[13px] font-semibold">{t('booking.byDate')}</span>
                   <input
                     type="date"
                     value={draft.startDate}
                     onChange={(e) => setDraft({ ...draft, startDate: e.target.value })}
-                    className={fieldClass()}
+                    className={niceInputClass({})}
                   />
                 </label>
                 <label className="sm:col-span-2 flex items-center gap-3 rounded-2xl bg-muted px-3 py-2.5 text-[14px]">
@@ -308,21 +344,22 @@ export function MarketplaceBookingDetailsStep({
                     onChange={(e) => setDraft({ ...draft, needDelivery: e.target.checked })}
                     className="accent-[#0AA516]"
                   />
-                  Deliver to site
+                  {t('booking.deliverSite')}
                 </label>
               </div>
             ) : null}
+            </div>
           </>
         ) : null}
 
         {detailStep === 'site' ? (
-          <>
-            <label className="grid gap-1.5">
-              <span className="text-[13px] font-semibold">LGA</span>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="grid gap-1.5 sm:col-span-2 lg:col-span-1">
+              <span className="text-[13px] font-semibold">{t('booking.lga')}</span>
               <select
                 value={draft.lga}
                 onChange={(e) => setDraft({ ...draft, lga: e.target.value })}
-                className={fieldClass()}
+                className={niceInputClass({})}
               >
                 {OGUN_LGAS.map((lga) => (
                   <option key={lga} value={lga}>
@@ -331,27 +368,28 @@ export function MarketplaceBookingDetailsStep({
                 ))}
               </select>
             </label>
-            <label className="grid gap-1.5">
+            <label className="grid gap-1.5 sm:col-span-2">
               <span className="flex items-center gap-1 text-[13px] font-semibold">
                 <MapPin className="h-4 w-4" />
-                Address
+                {t('booking.address')}
               </span>
               <textarea
                 rows={2}
+                placeholder={t('booking.addressPlaceholder')}
                 value={draft.siteAddress}
                 onChange={(e) => setDraft({ ...draft, siteAddress: e.target.value })}
-                className={fieldClass('min-h-[80px] resize-none py-3')}
+                className={niceInputClass({ multiline: true, className: 'min-h-[80px] resize-none' })}
               />
             </label>
             {showWindow ? (
-              <label className="grid gap-1.5">
+              <label className="grid gap-1.5 sm:col-span-2 lg:col-span-1">
                 <span className="text-[13px] font-semibold">Window</span>
                 <select
                   value={draft.deliveryWindow}
                   onChange={(e) =>
                     setDraft({ ...draft, deliveryWindow: e.target.value as DeliveryWindow })
                   }
-                  className={fieldClass()}
+                  className={niceInputClass({})}
                 >
                   <option value="morning">Morning</option>
                   <option value="afternoon">Afternoon</option>
@@ -360,43 +398,105 @@ export function MarketplaceBookingDetailsStep({
                 </select>
               </label>
             ) : null}
-            <label className="grid gap-1.5">
-              <span className="text-[13px] font-semibold">On-site name</span>
+            <label className="grid gap-1.5 sm:col-span-2 lg:col-span-1">
+              <span className="text-[13px] font-semibold">{t('booking.onsiteName')}</span>
               <input
                 value={draft.siteContactName}
                 onChange={(e) => setDraft({ ...draft, siteContactName: e.target.value })}
-                className={fieldClass()}
+                className={niceInputClass({})}
               />
             </label>
-            <label className="grid gap-1.5">
-              <span className="text-[13px] font-semibold">On-site phone</span>
+            <label className="grid gap-1.5 sm:col-span-2 lg:col-span-1">
+              <span className="text-[13px] font-semibold">{t('booking.onsitePhone')}</span>
               <input
                 type="tel"
                 value={draft.siteContactPhone}
                 onChange={(e) => setDraft({ ...draft, siteContactPhone: e.target.value })}
-                className={fieldClass()}
+                className={niceInputClass({})}
               />
             </label>
-          </>
+          </div>
         ) : null}
 
         {detailStep === 'confirm' ? (
           <>
-            <dl className="grid gap-2 rounded-2xl bg-muted p-4 text-[14px]">
-              <div className="flex justify-between gap-2">
-                <dt className="text-muted-foreground">Vendor</dt>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-[13px] text-muted-foreground">
+                {t('booking.questionsVendor')}
+              </p>
+              <button
+                type="button"
+                onClick={onChatVendor}
+                className="fy-focus inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full border-2 border-[#0AA516] bg-[#0AA516]/10 px-5 text-[14px] font-semibold text-[#15492D]"
+              >
+                <MessageCircle className="h-4 w-4 text-[#0AA516]" />
+                {t('market.chatVendor')}
+              </button>
+            </div>
+
+            <dl className="grid gap-3 rounded-2xl bg-muted p-4 text-[14px] sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <dt className="text-[12px] font-semibold uppercase tracking-[0.05em] text-muted-foreground">
+                  {t('booking.summary.contact')}
+                </dt>
+                <dd className="mt-1 font-medium">
+                  {draft.contactName} · {draft.contactPhone}
+                  <br />
+                  <span className="text-muted-foreground">{draft.contactEmail}</span>
+                  {draft.companyOrProject ? (
+                    <span className="text-muted-foreground"> · {draft.companyOrProject}</span>
+                  ) : null}
+                </dd>
+              </div>
+              <div className="sm:col-span-2">
+                <dt className="text-[12px] font-semibold uppercase tracking-[0.05em] text-muted-foreground">
+                  {t('booking.summary.site')}
+                </dt>
+                <dd className="mt-1 font-medium">
+                  {draft.lga} · {draft.siteAddress}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">{t('booking.summary.vendor')}</dt>
                 <dd className="font-medium">{p.vendor}</dd>
               </div>
-              <div className="flex justify-between gap-2">
-                <dt className="text-muted-foreground">Charges</dt>
-                <dd className="text-right font-medium">{pricing?.breakdown}</dd>
+              <div className="sm:col-span-2">
+                <dt className="text-muted-foreground">{t('booking.summary.charges')}</dt>
+                <dd className="mt-1 font-medium">{pricing?.breakdown}</dd>
               </div>
-              <div className="flex justify-between gap-2 border-t border-border pt-2 text-[17px] font-semibold">
-                <dt>Total</dt>
+              {p.cautionFeeNgn ? (
+                <div className="sm:col-span-2">
+                  <CautionFeeNotice amountNgn={p.cautionFeeNgn} />
+                </div>
+              ) : null}
+              <div className="flex justify-between gap-2 border-t border-border pt-3 sm:col-span-2 text-[18px] font-semibold">
+                <dt>{t('booking.summary.total')}</dt>
                 <dd>{formatNgn(pricing?.amount ?? 0)}</dd>
               </div>
             </dl>
-            <label className="flex gap-3 text-[13px] text-muted-foreground">
+
+            <div className="grid gap-1.5 text-[14px]">
+              <span className="flex items-center gap-2 font-semibold text-foreground">
+                <CreditCard className="h-4 w-4" />
+                {t('market.paystackEmail')}
+              </span>
+              {paystackEmailLocked ? (
+                <p className={niceInputClass({ readOnly: true, className: 'flex items-center font-medium' })}>{checkoutEmail}</p>
+              ) : (
+                <input
+                  type="email"
+                  value={checkoutEmail}
+                  onChange={(e) => onCheckoutEmailChange(e.target.value)}
+                  autoComplete="email"
+                  className={niceInputClass({})}
+                />
+              )}
+              <p className="text-[12px] text-muted-foreground">
+                {t('booking.receiptEmailHint')}
+              </p>
+            </div>
+
+            <label className="flex gap-3 rounded-2xl border border-border bg-card px-4 py-3 text-[13px] text-muted-foreground">
               <input
                 type="checkbox"
                 checked={draft.termsAccepted}
@@ -405,7 +505,7 @@ export function MarketplaceBookingDetailsStep({
               />
               <span>
                 <ShieldCheck className="mb-0.5 mr-1 inline h-4 w-4 text-[#0AA516]" />
-                I accept escrow terms.
+                {t('booking.escrowTerms')}
               </span>
             </label>
           </>
@@ -419,15 +519,32 @@ export function MarketplaceBookingDetailsStep({
           className="fy-focus inline-flex h-12 flex-1 items-center justify-center gap-1 rounded-full border border-[var(--border)] text-[14px] font-semibold"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back
+          {t('booking.back')}
         </button>
         <button
           type="button"
+          disabled={detailStep === 'confirm' && paying}
           onClick={onNext}
-          className="fy-primary fy-focus inline-flex h-12 flex-[1.2] items-center justify-center gap-2 rounded-full text-[15px] font-semibold"
+          className="fy-primary fy-focus inline-flex h-12 flex-[1.2] items-center justify-center gap-2 rounded-full text-[15px] font-semibold disabled:opacity-60"
         >
-          {detailStep === 'confirm' ? bookLabel : 'Continue'}
-          <ArrowRight className="h-4 w-4" />
+          {detailStep === 'confirm' ? (
+            paying ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                {t('booking.openingPaystack')}
+              </>
+            ) : (
+              <>
+                {payLabel}
+                <ArrowRight className="h-4 w-4" />
+              </>
+            )
+          ) : (
+            <>
+              {t('booking.continue')}
+              <ArrowRight className="h-4 w-4" />
+            </>
+          )}
         </button>
       </div>
     </div>

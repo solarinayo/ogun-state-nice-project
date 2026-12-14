@@ -51,7 +51,7 @@ function VideoCard({ src, label }) {
         muted
         loop
         playsInline
-        preload="auto"
+        preload="metadata"
         onPlay={() => setPaused(false)}
         onPause={() => setPaused(true)}
       />
@@ -96,8 +96,8 @@ export default function App() {
               <h2 id="research-title">Clear answers before you book or pay</h2>
               <div className="description">
                 <p>
-                  NICE Guide explains equipment hire, raw materials, Paystack escrow, caution fees, and how verified vendors
-                  work on OGUN NICE—in plain language for buyers and suppliers across Ogun State.
+                  NICE Guide explains equipment hire, raw materials, Paystack escrow, and caution fees on OGUN NICE, in
+                  plain language for buyers and suppliers across Ogun State.
                 </p>
                 <p>Chat opens on listings after you start checkout; on the homepage anyone can ask how to get started.</p>
               </div>

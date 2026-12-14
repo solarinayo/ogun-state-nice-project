@@ -4,11 +4,33 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { t as translate, type AppLocale, LOCALE_LABELS } from '@/lib/i18n/messages';
 
 const STORAGE_KEY = 'nice_locale';
+const LEGACY_LANDING_KEY = 'nice-lang';
+
+function readStoredLocale(): AppLocale | null {
+  try {
+    const saved =
+      (window.localStorage.getItem(STORAGE_KEY) as AppLocale | null) ??
+      (window.localStorage.getItem(LEGACY_LANDING_KEY) as AppLocale | null);
+    if (saved && LOCALE_LABELS[saved]) return saved;
+  } catch {
+    /* ignore */
+  }
+  return null;
+}
+
+function persistLocale(l: AppLocale) {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, l);
+    window.localStorage.setItem(LEGACY_LANDING_KEY, l);
+  } catch {
+    /* ignore */
+  }
+}
 
 type LocaleContextValue = {
   locale: AppLocale;
   setLocale: (l: AppLocale) => void;
-  t: (key: string) => string;
+  t: (key: string, vars?: Record<string, string>) => string;
   labels: typeof LOCALE_LABELS;
 };
 
@@ -18,29 +40,32 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<AppLocale>('en');
 
   useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(STORAGE_KEY) as AppLocale | null;
-      if (saved && LOCALE_LABELS[saved]) setLocaleState(saved);
-    } catch {
-      /* ignore */
-    }
+    const saved = readStoredLocale();
+    if (saved) setLocaleState(saved);
   }, []);
 
   const setLocale = useCallback((l: AppLocale) => {
     setLocaleState(l);
-    try {
-      window.localStorage.setItem(STORAGE_KEY, l);
-    } catch {
-      /* ignore */
-    }
+    persistLocale(l);
     document.documentElement.lang = l === 'en' ? 'en' : l;
+    window.dispatchEvent(new CustomEvent('nice-locale-change', { detail: l }));
+  }, []);
+
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== STORAGE_KEY && e.key !== LEGACY_LANDING_KEY) return;
+      const saved = readStoredLocale();
+      if (saved) setLocaleState(saved);
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
   }, []);
 
   const value = useMemo(
     () => ({
       locale,
       setLocale,
-      t: (key: string) => translate(locale, key),
+      t: (key: string, vars?: Record<string, string>) => translate(locale, key, vars),
       labels: LOCALE_LABELS,
     }),
     [locale, setLocale],

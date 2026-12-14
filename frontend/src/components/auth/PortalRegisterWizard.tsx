@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { AuthDivider } from '@/components/auth/AuthDivider';
 import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
 import { PortalAuthLayout, PortalProgress } from '@/components/auth/PortalAuthLayout';
 import {
@@ -31,12 +32,16 @@ import {
   type RegisterStepId,
 } from '@/lib/register-onboarding';
 import type { RoleName } from '@/types';
+import { useLocale } from '@/contexts/LocaleContext';
+import { LanguageSwitcher } from '@/components/marketplace/LanguageSwitcher';
 
 const REGISTER_SIDE = {
   kicker: 'JOIN OGUN NICE',
   title: 'Register on the Ogun cluster.',
   support: 'Pick equipment and/or materials, then tell us if you list, rent, supply, or buy.',
 };
+
+const googleSignInEnabled = Boolean(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID);
 
 function onboardingReviewLines(roles: RoleName[], onboarding: OnboardingDraft): { label: string; value: string }[] {
   const lines: { label: string; value: string }[] = [];
@@ -62,7 +67,7 @@ function onboardingReviewLines(roles: RoleName[], onboarding: OnboardingDraft): 
   if (roles.includes('renter')) {
     lines.push({
       label: 'Rental project',
-      value: `${onboarding.renter.organization_name} — ${onboarding.renter.site_city}`,
+      value: `${onboarding.renter.organization_name} · ${onboarding.renter.site_city}`,
     });
   }
   if (roles.includes('buyer')) {
@@ -75,9 +80,10 @@ function onboardingReviewLines(roles: RoleName[], onboarding: OnboardingDraft): 
 }
 
 export function PortalRegisterWizard() {
+  const { t } = useLocale();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const nextPath = searchParams.get('next');
+  const nextPath = searchParams?.get('next');
   const safeNext =
     nextPath && nextPath.startsWith('/') && !nextPath.startsWith('//') ? nextPath : '/dashboard';
   const { register, loginWithGoogle } = useAuth();
@@ -167,29 +173,32 @@ export function PortalRegisterWizard() {
 
   return (
     <PortalAuthLayout side={REGISTER_SIDE}>
+      <LanguageSwitcher className="mb-4" />
       <PortalProgress label={STEP_LABELS[step]} index={stepIndex} total={steps.length} />
 
       {step === 'markets' ? (
         <>
           <h2 className="portal-step-title">Equipment or materials?</h2>
           <p className="portal-step-sub">Start with the marketplace you need. You can pick both.</p>
-          <GoogleSignInButton
-            disabled={submitting}
-            onCredential={async (idToken) => {
-              setError(null);
-              setSubmitting(true);
-              try {
-                await loginWithGoogle(idToken, { redirect: false, roles: ['renter', 'buyer'] });
-                router.replace(safeNext);
-              } catch (err) {
-                setError(getAuthErrorMessage(err));
-                setSubmitting(false);
-              }
-            }}
-          />
-          <p className="portal-field-hint" style={{ margin: '14px 0', textAlign: 'center' }}>
-            Or register with email for vendor accounts and full onboarding.
-          </p>
+          {googleSignInEnabled ? (
+            <>
+              <GoogleSignInButton
+                disabled={submitting}
+                onCredential={async (idToken) => {
+                  setError(null);
+                  setSubmitting(true);
+                  try {
+                    await loginWithGoogle(idToken, { redirect: false, roles: ['renter', 'buyer'] });
+                    router.replace(safeNext);
+                  } catch (err) {
+                    setError(getAuthErrorMessage(err));
+                    setSubmitting(false);
+                  }
+                }}
+              />
+              <AuthDivider label="Or register with email for vendor accounts and full onboarding." />
+            </>
+          ) : null}
           <PortalMarketCards value={markets} onChange={setMarkets} />
           <button type="button" className="portal-btn-primary" disabled={!canContinue} onClick={goNext}>
             Continue <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -337,7 +346,7 @@ export function PortalRegisterWizard() {
           <h2 className="portal-step-title">Sign-in details</h2>
           <p className="portal-step-sub">Use an inbox you check often. Password must be at least 8 characters.</p>
           <div className="portal-field">
-            <label htmlFor="email">Email</label>
+            <label htmlFor="email">{t('auth.email')}</label>
             <input
               id="email"
               type="text"
@@ -345,12 +354,12 @@ export function PortalRegisterWizard() {
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@business.com"
+              placeholder={t('auth.emailPlaceholder')}
               required
             />
           </div>
           <div className="portal-field">
-            <label htmlFor="password">Password</label>
+            <label htmlFor="password">{t('auth.password')}</label>
             <input
               id="password"
               type="password"
@@ -409,7 +418,7 @@ export function PortalRegisterWizard() {
             ))}
             <li>
               <div>
-                <dt>Email</dt>
+                <dt>{t('auth.email')}</dt>
                 <dd>{email}</dd>
               </div>
               <button type="button" className="portal-review-edit" onClick={() => setStep('account')}>

@@ -70,7 +70,7 @@ export function VendorBusinessFields({
           onChange={(e) => onChange({ cac_number: e.target.value })}
           placeholder="RC number if registered"
         />
-        <p className="portal-field-hint">Optional — speeds up verification.</p>
+        <p className="portal-field-hint">Optional · speeds up verification.</p>
       </div>
     </>
   );
@@ -132,7 +132,7 @@ export function OwnerEquipmentFields({
         checked={o.maintenance_ack}
         onChange={(maintenance_ack) => patch({ maintenance_ack })}
       >
-        I confirm equipment is inspected and maintained before each rental — unsafe machines will not be listed.
+        I confirm equipment is inspected and maintained before each rental · unsafe machines will not be listed.
       </PortalCheck>
     </>
   );
@@ -173,7 +173,7 @@ export function SupplierMaterialFields({
         We can deliver to construction sites within Ogun State.
       </PortalCheck>
       <PortalCheck id="supplier_quality" checked={s.quality_ack} onChange={(quality_ack) => patch({ quality_ack })}>
-        I will supply materials that meet stated grades and safety standards — mislabeled or unsafe stock will not be
+        I will supply materials that meet stated grades and safety standards · mislabeled or unsafe stock will not be
         offered.
       </PortalCheck>
     </>
@@ -201,7 +201,7 @@ export function RenterSafetyFields({
           id="renter_org"
           value={r.organization_name}
           onChange={(e) => patch({ organization_name: e.target.value })}
-          placeholder="Greenfield Estates — Phase 2"
+          placeholder="Greenfield Estates · Phase 2"
         />
       </div>
       <div className="portal-field">

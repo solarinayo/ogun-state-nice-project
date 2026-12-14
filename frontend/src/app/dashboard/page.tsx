@@ -28,7 +28,7 @@ function DashboardInner() {
       initialBookingProductId={deep.product}
       onRefreshUser={refreshUser}
       onLogout={logout}
-      className="min-h-svh"
+      className="lg:min-h-svh"
     />
   );
 }

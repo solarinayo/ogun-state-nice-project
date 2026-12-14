@@ -15,7 +15,10 @@
     $$('[data-i18n-ph]').forEach(el => el.placeholder = t(el.dataset.i18nPh));
     $$('[data-i18n-aria]').forEach(el => el.setAttribute('aria-label', t(el.dataset.i18nAria)));
     $('#lang').value = lang;
-    try { localStorage.setItem('nice-lang', lang); } catch (e) {}
+    try {
+      localStorage.setItem('nice-lang', lang);
+      localStorage.setItem('nice_locale', lang);
+    } catch (e) {}
     dispatchEvent(new Event('langchange'));
     dispatchEvent(new Event('resize'));
   };
@@ -187,6 +190,8 @@
   })();
 
   let saved = new URLSearchParams(location.search).get('lang');
-  try { saved = saved || localStorage.getItem('nice-lang'); } catch (e) {}
+  try {
+    saved = saved || localStorage.getItem('nice_locale') || localStorage.getItem('nice-lang');
+  } catch (e) {}
   applyLang(saved || 'en');
 })();

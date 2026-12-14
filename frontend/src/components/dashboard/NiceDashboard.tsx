@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * OGUN NICE marketplace dashboard — full Fernly board (7 pages).
+ * OGUN NICE marketplace dashboard · full Fernly board (7 pages).
  * Overview, Bookings kanban, Calendar, Analytics, Vendors, Profile, Help.
  */
 import {
@@ -75,6 +75,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { AdminApprovalsView } from "@/components/dashboard/AdminApprovalsView";
+import { DashboardAlertDialog, isDashboardAlert } from "@/components/dashboard/DashboardAlertDialog";
 import { AdminUsersView } from "@/components/dashboard/AdminUsersView";
 import { EscrowPaystackCheckout } from "@/components/dashboard/EscrowPaystackCheckout";
 import {
@@ -85,6 +86,7 @@ import {
 import { TrackingView } from "@/components/dashboard/TrackingView";
 import { nextFulfillmentStatus } from "@/lib/fulfillment-status";
 import { useLocale } from "@/contexts/LocaleContext";
+import { niceErrorClass, niceFieldClass, niceInputClass, niceLabelClass } from "@/lib/nice-form";
 import { LanguageSwitcher } from "@/components/marketplace/LanguageSwitcher";
 import { OfferCarousel } from "@/components/ui/offer-carousel";
 import { MARKETPLACE_OFFERS } from "@/lib/marketplace-offers";
@@ -95,7 +97,6 @@ import {
 import type { ListingKind } from "@/lib/demo-assets";
 import { ListingApplicationView } from "@/components/dashboard/ListingApplicationView";
 import { MobileDockNav } from "@/components/dashboard/MobileDockNav";
-import { Avatar6ResearchRoot } from "@/components/sections/Avatar6ResearchRoot";
 import { adminCounts, isListingVendor } from "@/services/application";
 import type { RoleName } from "@/types";
 
@@ -350,7 +351,7 @@ interface CustomerOrder {
   createdAt: string;
   status: CustomerOrderStatus;
 }
-// TODO: API B8 — replace sample data with GET /orders/mine.
+// TODO: API B8 · replace sample data with GET /orders/mine.
 const SEED_CUSTOMER_ORDERS: CustomerOrder[] = [
   {
     id: "customer-order-1",
@@ -444,7 +445,7 @@ export interface NiceDashboardProps {
   initialView?: View;
   initialQuery?: string;
   initialBookingProductId?: string | null;
-  /** Account approval state — pending shows a banner. */
+  /** Account approval state · pending shows a banner. */
   userStatus?: "pending" | "approved" | "suspended";
   /** Roles drive listing application + admin approval nav. */
   userRoles?: RoleName[];
@@ -473,19 +474,19 @@ const PEOPLE: Person[] = [
 ];
 
 const SEED_TASKS: Task[] = [
-  { id: "t1", title: "Excavator rental — Abeokuta site", tag: "Equipment", pri: "high", status: "progress", due: 2, who: ["v1", "me"], prog: 0.55, notes: 4 },
-  { id: "t2", title: "Cement supply quote — 200 bags", tag: "Quote", pri: "high", status: "progress", due: 3, who: ["v2", "me"], prog: 0.4, notes: 6 },
-  { id: "t3", title: "Tower crane week hire — Sagamu", tag: "Equipment", pri: "med", status: "todo", due: 6, who: ["v3"], prog: 0, notes: 2 },
+  { id: "t1", title: "Excavator rental · Abeokuta site", tag: "Equipment", pri: "high", status: "progress", due: 2, who: ["v1", "me"], prog: 0.55, notes: 4 },
+  { id: "t2", title: "Cement supply quote · 200 bags", tag: "Quote", pri: "high", status: "progress", due: 3, who: ["v2", "me"], prog: 0.4, notes: 6 },
+  { id: "t3", title: "Tower crane week hire · Sagamu", tag: "Equipment", pri: "med", status: "todo", due: 6, who: ["v3"], prog: 0, notes: 2 },
   { id: "t4", title: "Laterite delivery scheduling", tag: "Logistics", pri: "med", status: "progress", due: 4, who: ["v4", "me"], prog: 0.65, notes: 3 },
-  { id: "t5", title: "Rebar batch — Grade 60", tag: "Materials", pri: "low", status: "todo", due: 9, who: ["v5"], prog: 0, notes: 1 },
-  { id: "t6", title: "Concrete mixer pickup — Ota", tag: "Equipment", pri: "med", status: "review", due: 1, who: ["v6"], prog: 0.88, notes: 5 },
-  { id: "t7", title: "Granite chips — 30 tonne", tag: "Materials", pri: "low", status: "todo", due: 12, who: ["v7", "v8"], prog: 0, notes: 0 },
+  { id: "t5", title: "Rebar batch · Grade 60", tag: "Materials", pri: "low", status: "todo", due: 9, who: ["v5"], prog: 0, notes: 1 },
+  { id: "t6", title: "Concrete mixer pickup · Ota", tag: "Equipment", pri: "med", status: "review", due: 1, who: ["v6"], prog: 0.88, notes: 5 },
+  { id: "t7", title: "Granite chips · 30 tonne", tag: "Materials", pri: "low", status: "todo", due: 12, who: ["v7", "v8"], prog: 0, notes: 0 },
   { id: "t8", title: "Scaffolding return confirmed", tag: "Equipment", pri: "low", status: "done", due: -2, who: ["v1"], prog: 1, notes: 2 },
-  { id: "t9", title: "Vendor KYB review — quarry partner", tag: "Cluster", pri: "med", status: "review", due: 2, who: ["v2", "me"], prog: 0.8, notes: 6 },
-  { id: "t10", title: "Low-bed transport — Ijebu-Ode", tag: "Logistics", pri: "high", status: "todo", due: 5, who: ["v4"], prog: 0, notes: 3 },
+  { id: "t9", title: "Vendor KYB review · quarry partner", tag: "Cluster", pri: "med", status: "review", due: 2, who: ["v2", "me"], prog: 0.8, notes: 6 },
+  { id: "t10", title: "Low-bed transport · Ijebu-Ode", tag: "Logistics", pri: "high", status: "todo", due: 5, who: ["v4"], prog: 0, notes: 3 },
   { id: "t11", title: "Block moulding plant maintenance slot", tag: "Equipment", pri: "med", status: "progress", due: 8, who: ["v8"], prog: 0.35, notes: 1 },
-  { id: "t12", title: "Marketplace listing — asphalt plant", tag: "Cluster", pri: "high", status: "done", due: -1, who: ["v3", "me"], prog: 1, notes: 8 },
-  { id: "t13", title: "Steel profile quote — warehouse build", tag: "Quote", pri: "med", status: "done", due: -3, who: ["me", "v5"], prog: 1, notes: 4 },
+  { id: "t12", title: "Marketplace listing · asphalt plant", tag: "Cluster", pri: "high", status: "done", due: -1, who: ["v3", "me"], prog: 1, notes: 8 },
+  { id: "t13", title: "Steel profile quote · warehouse build", tag: "Quote", pri: "med", status: "done", due: -3, who: ["me", "v5"], prog: 1, notes: 4 },
 ];
 
 const SEED_PROJECTS: Project[] = [
@@ -505,16 +506,16 @@ const SEED_TEAM: Member[] = [
 
 const EVENTS: CalEvent[] = [
   { d: 0, from: "09:00", to: "09:30", title: "Cluster ops stand-up", kind: "team", who: ["v2", "v3", "v4"] },
-  { d: 0, from: "14:00", to: "15:00", title: "Equipment inspection — excavator", kind: "review", who: ["me", "v1"] },
+  { d: 0, from: "14:00", to: "15:00", title: "Equipment inspection · excavator", kind: "review", who: ["me", "v1"] },
   { d: 1, from: "11:00", to: "12:00", title: "Materials vendor showcase", kind: "meeting", who: ["v5", "v6", "me"] },
-  { d: 1, from: "16:00", to: "16:30", title: "Booking cutoff — cement quote", kind: "deadline", who: ["v2"] },
-  { d: 2, from: "10:00", to: "11:30", title: "Site visit — Sagamu park", kind: "team", who: ["me", "v3", "v4", "v7"] },
+  { d: 1, from: "16:00", to: "16:30", title: "Booking cutoff · cement quote", kind: "deadline", who: ["v2"] },
+  { d: 2, from: "10:00", to: "11:30", title: "Site visit · Sagamu park", kind: "team", who: ["me", "v3", "v4", "v7"] },
   { d: 3, from: "13:00", to: "14:00", title: "Logistics routing review", kind: "review", who: ["v4", "me"] },
   { d: 5, from: "12:00", to: "13:00", title: "NICE marketplace onboarding", kind: "social", who: ["v1", "v8", "v6"] },
-  { d: 6, from: "09:30", to: "10:30", title: "Safety briefing — crane hire", kind: "review", who: ["v3", "v1"] },
-  { d: 8, from: "15:00", to: "16:00", title: "Delivery window — rebar batch", kind: "deadline", who: ["v5", "v7"] },
+  { d: 6, from: "09:30", to: "10:30", title: "Safety briefing · crane hire", kind: "review", who: ["v3", "v1"] },
+  { d: 8, from: "15:00", to: "16:00", title: "Delivery window · rebar batch", kind: "deadline", who: ["v5", "v7"] },
   { d: 9, from: "10:00", to: "11:00", title: "Cluster exchange sync", kind: "meeting", who: ["me"] },
-  { d: 12, from: "14:00", to: "15:30", title: "Vendor appreciation — Ogun hub", kind: "social", who: ["me", "v1", "v2", "v3", "v4"] },
+  { d: 12, from: "14:00", to: "15:30", title: "Vendor appreciation · Ogun hub", kind: "social", who: ["me", "v1", "v2", "v3", "v4"] },
   { d: -2, from: "10:00", to: "11:00", title: "Scaffolding return QA", kind: "review", who: ["v1", "v2"] },
   { d: -3, from: "15:00", to: "16:00", title: "Steel quote workshop", kind: "meeting", who: ["me", "v5"] },
   { d: -6, from: "08:00", to: "17:00", title: "Plant equipment demo day", kind: "team", who: ["v3", "v8"] },
@@ -548,7 +549,7 @@ interface NavItem {
   full?: boolean;
 }
 
-/** Slim role-based sidebar — only what each persona needs day to day. */
+/** Slim role-based sidebar · only what each persona needs day to day. */
 function navGroupsForRoles(
   roles: RoleName[] | undefined,
   tr: (key: string) => string,
@@ -631,6 +632,32 @@ const ampm = (t: string) => {
 };
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "") || "nice";
 
+const PROFILE_AVATAR_PREFIX = "nice_profile_avatar:";
+
+function profileAvatarKey(email: string) {
+  return `${PROFILE_AVATAR_PREFIX}${email.trim().toLowerCase()}`;
+}
+
+function readStoredAvatar(email: string | undefined): string | null {
+  if (!email || typeof window === "undefined") return null;
+  try {
+    return localStorage.getItem(profileAvatarKey(email));
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredAvatar(email: string, dataUrl: string | null) {
+  if (typeof window === "undefined") return;
+  try {
+    const key = profileAvatarKey(email);
+    if (dataUrl) localStorage.setItem(key, dataUrl);
+    else localStorage.removeItem(key);
+  } catch {
+    /* quota or private mode */
+  }
+}
+
 function dueLabel(t: Task, today: Date) {
   const n = t.due;
   if (t.status === "done") return { text: fmtShort.format(dayOffset(today, n)), late: false };
@@ -654,7 +681,7 @@ function moveTask(list: Task[], id: string, status: Status, before: string | nul
 
 const STYLE = `
 .fy-root{
-  /* OGUN NICE green #0AA516 — marketplace cluster accent */
+  /* OGUN NICE green #0AA516 · marketplace cluster accent */
   --fy-950:color-mix(in srgb,var(--fy-a) 78%,#000);--fy-800:color-mix(in srgb,var(--fy-a) 90%,#000);
   --fy-700:var(--fy-a);--fy-600:color-mix(in oklab,var(--fy-a) 82%,#fff);
   --fy-400:color-mix(in oklab,var(--fy-a) 55%,#fff);--fy-100:color-mix(in srgb,#F8BB86 20%,#fff);
@@ -688,7 +715,7 @@ const STYLE = `
 .fy-dark .fy-stat-plain .fy-stat-note{color:var(--muted-foreground)}
 .fy-dark .fy-stat-plain .fy-stat-btn{background:var(--muted);color:var(--foreground)}
 .fy-dark .fy-stat-plain .fy-stat-btn:hover{background:var(--fy-soft)}
-.fy-root input[type=search],.fy-root input:not([type]),.fy-root select,.fy-root textarea{color:var(--foreground);background:var(--card)}
+.fy-root input[type=search]{color:var(--foreground);background:var(--card)}
 .fy-root *,.fy-root *::before,.fy-root *::after{box-sizing:border-box}
 .fy-focus:focus-visible{outline:none;box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--fy-600)}
 .fy-focus-in:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--fy-600)}
@@ -789,16 +816,51 @@ function Logo({ className = "" }: { className?: string }) {
   );
 }
 
-function Avatar({ name, tint, size = 44, ring }: { name: string; tint: string; size?: number; ring?: string }) {
+function UserAvatar({
+  name,
+  tint,
+  size = 44,
+  ring,
+  src,
+  className = "",
+}: {
+  name: string;
+  tint: string;
+  size?: number;
+  ring?: string;
+  src?: string | null;
+  className?: string;
+}) {
+  const boxStyle: CSSProperties = {
+    width: size,
+    height: size,
+    fontSize: Math.round(size * 0.31),
+    boxShadow: ring ? `0 0 0 2px ${ring}` : undefined,
+  };
+  if (src) {
+    return (
+      <span
+        className={`relative grid flex-none place-items-center overflow-hidden rounded-full bg-muted ${className}`}
+        style={boxStyle}
+      >
+        {/* data URLs from profile upload */}
+        <img src={src} alt="" className="h-full w-full object-cover" />
+      </span>
+    );
+  }
   return (
     <span
       aria-hidden="true"
-      className="grid flex-none place-items-center rounded-full font-semibold tracking-[0.02em] text-[rgb(19_26_21/0.78)]"
-      style={{ width: size, height: size, background: tint, fontSize: Math.round(size * 0.31), boxShadow: ring ? `0 0 0 2px ${ring}` : undefined }}
+      className={`grid flex-none place-items-center rounded-full font-semibold tracking-[0.02em] text-[rgb(19_26_21/0.78)] ${className}`}
+      style={{ ...boxStyle, background: tint }}
     >
       {initials(name)}
     </span>
   );
+}
+
+function Avatar(props: { name: string; tint: string; size?: number; ring?: string }) {
+  return <UserAvatar {...props} />;
 }
 
 function Stack({ ids, people, ring = "var(--card)", size = 30 }: { ids: string[]; people: Person[]; ring?: string; size?: number }) {
@@ -1355,7 +1417,7 @@ function DashboardView({ q, stats, projects, team, today, elapsed, running, meet
 
         <Card area="re" className="flex flex-col" label="Reminders">
           <CardTitle>Reminders</CardTitle>
-          <p className="mt-5 text-[21px] font-semibold leading-[1.15] tracking-[-0.025em] text-[var(--fy-text)] xl:text-[22px]">Equipment inspection — excavator</p>
+          <p className="mt-5 text-[21px] font-semibold leading-[1.15] tracking-[-0.025em] text-[var(--fy-text)] xl:text-[22px]">Equipment inspection · excavator</p>
           <p className="mb-5 mt-2 text-[14px] text-muted-foreground">
             Time : <time dateTime="14:00">02.00 pm</time> - <time dateTime="16:00">04.00 pm</time>
           </p>
@@ -1508,8 +1570,6 @@ function DashboardView({ q, stats, projects, team, today, elapsed, running, meet
           </ul>
         </Card>
       </div>
-
-      <Avatar6ResearchRoot className="overflow-hidden rounded-[24px] border border-[var(--border)] bg-white shadow-[var(--fy-shadow)] [&_.research]:max-w-none [&_.research]:px-4 [&_.research]:py-10 sm:[&_.research]:px-6" />
     </div>
   );
 }
@@ -1923,7 +1983,7 @@ function IncomingQuotesView({
     <>
       <ViewHead
         title="Messages"
-        sub="Buyer chats about price and delivery — reply like on Jiji."
+        sub="Buyer chats about price and delivery · reply like on Jiji."
         id="fy-h-incoming-quotes"
       />
 
@@ -1989,7 +2049,7 @@ function IncomingQuotesView({
                   }
                   rows={3}
                   placeholder="Reply with your price and delivery terms…"
-                  className="fy-focus w-full resize-y rounded-xl border border-[var(--border)] bg-card p-3 text-sm"
+                  className={niceInputClass({ multiline: true, className: 'text-sm' })}
                 />
                 <button
                   type="button"
@@ -3093,8 +3153,7 @@ function Dialog({ title, fields, submit, onClose, onSubmit, showPhotoUpload = fa
     if (hasMissingRequiredField) return;
     onSubmit(vals, photos.map((photo) => photo.file));
   };
-  const inputCls =
-    "w-full min-h-12 rounded-xl border border-[var(--border)] bg-card px-3 py-3 text-[15px] text-foreground outline-none focus:border-[#0AA516] focus:ring-2 focus:ring-[#0AA516]/30";
+  const inputCls = niceInputClass({});
 
   const overlay = (
     <motion.div
@@ -3164,7 +3223,7 @@ function Dialog({ title, fields, submit, onClose, onSubmit, showPhotoUpload = fa
                 onChange={(e) =>
                   setVals((v) => ({ ...v, [f.name]: e.target.value }))
                 }
-                className={`${inputCls} min-h-24 resize-y`}
+                className={niceInputClass({ multiline: true, className: 'min-h-24' })}
                 />
               ) : (
             <input
@@ -3259,6 +3318,7 @@ interface Profile {
   role: string;
   tz: string;
   bio: string;
+  avatarUrl: string | null;
 }
 
 type SetTab = "profile" | "notify" | "look";
@@ -3441,7 +3501,10 @@ function SettingsView({ theme, onTheme, accent, onAccent, weekStart, onWeekStart
     e.preventDefault();
     const name = draft.name.trim();
     const email = draft.email.trim();
-    const next = { name: name ? undefined : "Enter your name.", email: EMAIL_RE.test(email) ? undefined : "Enter a valid email, like name@company.com." };
+    const next = {
+      name: name ? undefined : t("settings.enterName"),
+      email: EMAIL_RE.test(email) ? undefined : t("settings.invalidEmail"),
+    };
     setErrs(next);
     if (next.name || next.email) {
       formRef.current?.querySelector<HTMLInputElement>(next.name ? "[name=name]" : "[name=email]")?.focus();
@@ -3449,12 +3512,11 @@ function SettingsView({ theme, onTheme, accent, onAccent, weekStart, onWeekStart
     }
     onProfile({ ...draft, name, email });
     setSaved(true);
-    onToast("Profile saved");
+    onToast(t("settings.profileSaved"));
   };
 
-  const inputCls =
-    "field-input min-h-12 text-[15px] aria-[invalid=true]:border-[var(--fy-rose)] aria-[invalid=true]:shadow-[0_1px_0_0_var(--fy-rose)]";
-  const labelCls = "grid min-w-0 gap-1.5 text-[13.5px] font-medium text-muted-foreground";
+  const labelCls = `${niceFieldClass} text-[13.5px]`;
+  const fieldLabel = niceLabelClass;
   const paneId = (t: SetTab) => `${uid}-pane-${t}`;
   const tabId = (t: SetTab) => `${uid}-tab-${t}`;
 
@@ -3505,39 +3567,92 @@ function SettingsView({ theme, onTheme, accent, onAccent, weekStart, onWeekStart
             >
               {tab === "profile" ? (
                 <form ref={formRef} noValidate onSubmit={save} onReset={(e) => { e.preventDefault(); setDraft(profile); setErrs({}); }}>
-                  <div className="flex items-center gap-4">
-                    <Avatar name={draft.name.trim() || profile.name} tint="#f4c9b4" size={64} />
-                    <div className="min-w-0">
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+                    <div className="flex items-center gap-4">
+                      <UserAvatar
+                        name={draft.name.trim() || profile.name}
+                        src={draft.avatarUrl}
+                        tint="#f4c9b4"
+                        size={72}
+                        ring="var(--border)"
+                      />
+                      <motion.label
+                        whileHover={{ scale: 1.02 }}
+                        className="fy-focus inline-flex cursor-pointer items-center gap-2 rounded-full bg-muted px-4 py-2.5 text-[14px] font-semibold text-foreground"
+                      >
+                        <ImagePlus className="h-4 w-4" aria-hidden />
+                        {draft.avatarUrl ? "Change photo" : "Add photo"}
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          className="sr-only"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            e.target.value = "";
+                            if (!file) return;
+                            if (file.size > 2_500_000) {
+                              onToast("Use a photo under 2.5 MB.");
+                              return;
+                            }
+                            const reader = new FileReader();
+                            reader.onload = () => {
+                              const dataUrl = typeof reader.result === "string" ? reader.result : null;
+                              if (!dataUrl) return;
+                              setDraft((d) => ({ ...d, avatarUrl: dataUrl }));
+                              writeStoredAvatar(draft.email.trim() || profile.email, dataUrl);
+                              onProfile({ ...profile, avatarUrl: dataUrl });
+                              onToast("Profile photo updated.");
+                            };
+                            reader.readAsDataURL(file);
+                          }}
+                        />
+                      </motion.label>
+                    </div>
+                    <div className="min-w-0 flex-1">
                       <h2 className="text-[20px] font-semibold tracking-[-0.02em]">Profile</h2>
-                      <p className="mt-0.5 text-[14px] text-muted-foreground">This is how vendors and cluster admins see you on NICE.</p>
+                      <p className="mt-0.5 text-[14px] text-muted-foreground">Your photo appears in the dashboard header on phone and tablet.</p>
+                      {draft.avatarUrl ? (
+                        <button
+                          type="button"
+                          className="mt-2 text-[13px] font-semibold text-[var(--fy-rose)] hover:underline"
+                          onClick={() => {
+                            setDraft((d) => ({ ...d, avatarUrl: null }));
+                            writeStoredAvatar(draft.email.trim() || profile.email, null);
+                            onProfile({ ...profile, avatarUrl: null });
+                            onToast("Profile photo removed.");
+                          }}
+                        >
+                          Remove photo
+                        </button>
+                      ) : null}
                     </div>
                   </div>
                   <div className="mt-6 grid gap-4 sm:grid-cols-2">
                     <label className={labelCls}>
-                      Full name
-                      <input name="name" value={draft.name} maxLength={40} autoComplete="name" aria-invalid={!!errs.name} aria-describedby={errs.name ? `${uid}-en` : undefined} onChange={(e) => set("name", e.target.value)} className={inputCls} />
-                      {errs.name ? <em id={`${uid}-en`} className="text-[13px] not-italic text-[var(--fy-rose)]">{errs.name}</em> : null}
+                      <span className={fieldLabel}>Full name</span>
+                      <input name="name" value={draft.name} maxLength={40} autoComplete="name" aria-invalid={!!errs.name} aria-describedby={errs.name ? `${uid}-en` : undefined} onChange={(e) => set("name", e.target.value)} className={niceInputClass({ error: !!errs.name })} />
+                      {errs.name ? <em id={`${uid}-en`} className={niceErrorClass}>{errs.name}</em> : null}
                     </label>
                     <label className={labelCls}>
-                      Email
-                      <input name="email" type="email" value={draft.email} autoComplete="email" readOnly className={`${inputCls} cursor-not-allowed opacity-75`} />
-                      {errs.email ? <em id={`${uid}-ee`} className="text-[13px] not-italic text-[var(--fy-rose)]">{errs.email}</em> : null}
+                      <span className={fieldLabel}>{t("settings.email")}</span>
+                      <input name="email" type="email" value={draft.email} autoComplete="email" readOnly className={niceInputClass({ readOnly: true })} />
+                      {errs.email ? <em id={`${uid}-ee`} className={niceErrorClass}>{errs.email}</em> : null}
                     </label>
                     <label className={labelCls}>
-                      Role
-                      <input name="role" value={draft.role} readOnly className={`${inputCls} cursor-not-allowed opacity-75`} />
+                      <span className={fieldLabel}>Role</span>
+                      <input name="role" value={draft.role} readOnly className={niceInputClass({ readOnly: true })} />
                     </label>
                     <label className={labelCls}>
-                      Time zone
-                      <select name="tz" value={draft.tz} onChange={(e) => set("tz", e.target.value)} className={inputCls}>
+                      <span className={fieldLabel}>Time zone</span>
+                      <select name="tz" value={draft.tz} onChange={(e) => set("tz", e.target.value)} className={niceInputClass({})}>
                         {TZS.map((z) => (
                           <option key={z}>{z}</option>
                         ))}
                       </select>
                     </label>
                     <label className={`${labelCls} sm:col-span-2`}>
-                      Bio
-                      <textarea name="bio" rows={3} maxLength={200} value={draft.bio} onChange={(e) => set("bio", e.target.value)} className={`${inputCls} h-auto resize-none py-3 leading-[1.5]`} />
+                      <span className={fieldLabel}>Bio</span>
+                      <textarea name="bio" rows={3} maxLength={200} value={draft.bio} onChange={(e) => set("bio", e.target.value)} className={niceInputClass({ multiline: true, className: 'resize-none leading-[1.5]' })} />
                     </label>
                   </div>
                   <div className="mt-6 flex justify-end gap-2.5">
@@ -3687,7 +3802,7 @@ const HELP_FAQS: { topic: (typeof HELP_TOPICS)[number]["id"]; q: string; a: stri
   {
     topic: "customers",
     q: "How do I ask a material price?",
-    a: "Open the product in Bookings and tap Chat vendor — message them like on Jiji about quantity and delivery. When you agree, tap Order to pay with escrow.",
+    a: "Open the product in Bookings and tap Chat vendor · message them like on Jiji about quantity and delivery. When you agree, tap Order to pay with escrow.",
   },
   {
     topic: "admins",
@@ -4447,7 +4562,8 @@ export default function NiceDashboard({
     email: userEmail ?? "",
     role: formatUserRoles(userRoles),
     tz: TZS[0],
-    bio: "NICE cluster member — Ogun State.",
+    bio: "NICE cluster member · Ogun State.",
+    avatarUrl: readStoredAvatar(userEmail),
   }));
 
   const seen = useRef({ themeProp, accentProp, userName, workspaceName, userEmail, userRoles });
@@ -4468,6 +4584,7 @@ export default function NiceDashboard({
         name: userName,
         email: userEmail ?? "",
         role: formatUserRoles(userRoles),
+        avatarUrl: readStoredAvatar(userEmail) ?? pr.avatarUrl,
       }));
     }
 
@@ -4480,11 +4597,11 @@ export default function NiceDashboard({
   const [bookingProductId, setBookingProductId] = useState<string | null>(initialBookingProductId ?? null);
   const [trackedBookings, setTrackedBookings] = useState<TrackedBooking[]>(SEED_TRACKED);
   const [tasks, setTasks] = useState<Task[]>(SEED_TASKS);
-  // TODO: API B5 — replace sample data with GET /bookings/mine.
+  // TODO: API B5 · replace sample data with GET /bookings/mine.
   const [customerBookings, setCustomerBookings] = useState<CustomerBooking[]>( SEED_CUSTOMER_BOOKINGS, );
-  // TODO: API B7 — replace sample data with GET /quotations/mine.
+  // TODO: API B7 · replace sample data with GET /quotations/mine.
   const [customerQuotations, setCustomerQuotations] = useState<CustomerQuotation[]>( SEED_CUSTOMER_QUOTATIONS, );
-  // TODO: API B8 — replace sample data with GET /orders/mine.
+  // TODO: API B8 · replace sample data with GET /orders/mine.
   const [customerOrders] = useState<CustomerOrder[]>(SEED_CUSTOMER_ORDERS);
   const [incomingBookings, setIncomingBookings] = useState<IncomingBooking[]>( SEED_INCOMING_BOOKINGS, );
   const [incomingQuotes, setIncomingQuotes] = useState<IncomingQuote[]>(SEED_INCOMING_QUOTES);
@@ -4519,6 +4636,7 @@ export default function NiceDashboard({
   const [editingListing, setEditingListing] = useState<Listing | null>(null);
   const [sellKind, setSellKind] = useState<ListingKind>("equipment");
   const [toast, setToast] = useState<{ id: number; msg: string } | null>(null);
+  const [alert, setAlert] = useState<{ id: number; msg: string } | null>(null);
   const [notes, setNotes] = useState<Notice[]>(NOTICES);
   const [tray, setTray] = useState(false);
   const [fresh, setFresh] = useState<Set<string>>(() => new Set());
@@ -4574,11 +4692,15 @@ export default function NiceDashboard({
 
   useEffect(() => {
     if (!toast) return;
-    const t = window.setTimeout(() => setToast(null), 2800);
+    const t = window.setTimeout(() => setToast(null), 3200);
     return () => window.clearTimeout(t);
   }, [toast]);
 
-  const say = (msg: string) => setToast({ id: Date.now(), msg });
+  const say = (msg: string, asAlert?: boolean) => {
+    const id = Date.now();
+    if (asAlert || isDashboardAlert(msg)) setAlert({ id, msg });
+    else setToast({ id, msg });
+  };
 
   const isVendorUser = !!(userRoles && isListingVendor(userRoles));
   const isCustomerUser = !!userRoles?.some((role) => role === "renter" || role === "buyer");
@@ -4592,7 +4714,7 @@ export default function NiceDashboard({
         return next ? { ...item, status: next } : item;
       }),
     );
-    say(role === "vendor" ? "Order status updated." : "Thanks — escrow can release after completion.");
+    say(role === "vendor" ? "Order status updated." : "Thanks · escrow can release after completion.");
   };
 
   const go = (v: View) => {
@@ -4956,7 +5078,7 @@ export default function NiceDashboard({
         Cement: "Bags",
       };
 
-      // TODO: API B7 — replace this mock with POST /quotations.
+      // TODO: API B7 · replace this mock with POST /quotations.
       setCustomerQuotations((current) => [
         {
           id: `customer-quote-${Date.now()}`,
@@ -4987,7 +5109,7 @@ export default function NiceDashboard({
         return;
       }
 
-      // TODO: API B5 — replace this mock with POST /bookings.
+      // TODO: API B5 · replace this mock with POST /bookings.
       setCustomerBookings((current) => [
         {
           id: `customer-booking-${Date.now()}`,
@@ -5006,7 +5128,7 @@ export default function NiceDashboard({
     }
 
     setDialog(null);
-  // TODO: API B3/B4 — replace this mock with POST /equipment and connect the equipment image endpoints.
+  // TODO: API B3/B4 · replace this mock with POST /equipment and connect the equipment image endpoints.
   if (kind === "equipment") {
         const title = v.title.trim();
         const category = v.category.trim();
@@ -5057,7 +5179,7 @@ export default function NiceDashboard({
                   : "Equipment listing submitted and waiting for admin approval."
               );
             }
-          // TODO: API B6 — replace this mock with POST /materials and connect the material image endpoints.
+          // TODO: API B6 · replace this mock with POST /materials and connect the material image endpoints.
           } else if (kind === "material") {
         const title = v.title.trim();
         const category = v.category.trim();
@@ -5143,7 +5265,7 @@ export default function NiceDashboard({
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className={`fy-root min-h-[100dvh] w-full ${dark ? "fy-dark" : ""} ${className}`} style={rootStyle}>
+      <div className={`fy-root w-full min-h-[100dvh] max-lg:min-h-0 ${dark ? "fy-dark" : ""} ${className}`} style={rootStyle}>
         <style>{STYLE}</style>
         <AnimatePresence>
           {userStatus === "pending" ? (
@@ -5169,7 +5291,7 @@ export default function NiceDashboard({
             </motion.div>
           ) : null}
         </AnimatePresence>
-        <div className="mx-auto flex min-h-[100dvh] w-full max-w-lg flex-col gap-2 p-2 sm:max-w-xl sm:gap-2.5 sm:p-3 lg:max-w-none lg:flex-row lg:gap-4 lg:p-5 xl:gap-5 xl:px-6 lg:h-[100dvh] lg:min-h-0 lg:overflow-hidden">
+        <div className="mx-auto flex w-full max-w-lg flex-col gap-2 p-2 sm:max-w-xl sm:gap-2.5 sm:p-3 lg:max-w-none lg:flex-row lg:gap-4 lg:p-5 xl:gap-5 xl:px-6 lg:h-[100dvh] lg:min-h-0 lg:overflow-hidden">
           <Sidebar
             view={view}
             onGo={go}
@@ -5179,23 +5301,34 @@ export default function NiceDashboard({
             onLogout={onLogout}
             signOutLabel={t("shell.signOut")}
           />
-          <div className="flex min-w-0 flex-1 flex-col gap-2 sm:gap-2.5 lg:min-h-0">
+          <div className="flex min-w-0 flex-1 flex-col gap-2 sm:gap-2.5 max-lg:flex-none lg:min-h-0">
             <motion.header
               initial={{ opacity: 0, y: -14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, ease: E_OUT, delay: 0.08 }}
-              className="relative z-30 rounded-[26px] bg-muted p-2.5 shadow-[var(--fy-shadow)] sm:px-4 sm:py-3"
+              className="relative z-30 shrink-0 rounded-[26px] bg-muted p-2.5 shadow-[var(--fy-shadow)] sm:px-4 sm:py-3"
             >
               <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3">
-                <div className="flex min-w-0 items-center gap-2.5 lg:hidden">
-                  <span className="grid h-10 w-10 flex-none place-items-center rounded-[12px] bg-card shadow-[inset_0_0_0_1px_var(--border)]" title={workspaceName}>
-                    <Logo className="h-7 w-7 text-[var(--fy-mark)]" />
-                  </span>
-                  <span className="min-w-0">
+                <button
+                  type="button"
+                  onClick={() => go("settings")}
+                  className="fy-focus flex min-w-0 items-center gap-2.5 rounded-[18px] text-left lg:hidden"
+                  aria-label={`${me}, open profile settings`}
+                >
+                  <UserAvatar
+                    name={me}
+                    src={profile.avatarUrl}
+                    tint="#b8e0c8"
+                    size={44}
+                    ring="var(--card)"
+                  />
+                  <span className="min-w-0 flex-1">
                     <span className="block truncate text-[17px] font-semibold tracking-[-0.02em] text-foreground">{workspaceName}</span>
-                    <span className="block truncate text-[11px] font-medium text-muted-foreground">{t("shell.cluster")}</span>
+                    <span className="block truncate text-[11px] font-medium text-muted-foreground">
+                      {me} · {t("shell.cluster")}
+                    </span>
                   </span>
-                </div>
+                </button>
 
                 <form
                   role="search"
@@ -5274,12 +5407,12 @@ export default function NiceDashboard({
                     type="button"
                     onClick={() => go("settings")}
                     aria-label={`Account settings for ${me}`}
-                    className="fy-focus hidden min-w-0 items-center gap-2.5 rounded-full bg-card py-1 pl-1 pr-3 text-left shadow-[inset_0_0_0_1px_var(--border)] sm:flex"
+                    className="fy-focus hidden min-w-0 items-center gap-2 rounded-full bg-card py-1 pl-1 pr-2 text-left shadow-[inset_0_0_0_1px_var(--border)] sm:flex sm:gap-2.5 sm:pr-3"
                   >
-                    <Avatar name={me} tint="#b8e0c8" size={40} />
+                    <UserAvatar name={me} src={profile.avatarUrl} tint="#b8e0c8" size={40} ring="var(--muted)" />
                     <span className="hidden min-w-0 md:grid">
-                      <span className="max-w-[140px] truncate text-[14px] font-semibold leading-tight">{me}</span>
-                      <span className="max-w-[140px] truncate text-[11px] text-muted-foreground">{profile.email}</span>
+                      <span className="max-w-[120px] truncate text-[13px] font-semibold leading-tight md:max-w-[140px] md:text-[14px]">{me}</span>
+                      <span className="max-w-[120px] truncate text-[10px] text-muted-foreground md:max-w-[140px] md:text-[11px]">{profile.email}</span>
                     </span>
                   </button>
                 </div>
@@ -5292,7 +5425,7 @@ export default function NiceDashboard({
               }}
               layoutScroll
               aria-labelledby={`fy-h-${view}`}
-              className="fy-scroll min-w-0 flex-1 rounded-[24px] bg-transparent px-1 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-3 sm:px-2 sm:pt-4 lg:min-h-0 lg:overflow-y-auto lg:px-2 lg:pb-[22px] xl:px-3"
+              className="fy-scroll min-w-0 flex-1 rounded-[24px] bg-transparent px-1 pb-[calc(6.25rem+env(safe-area-inset-bottom))] pt-3 sm:px-2 sm:pt-4 max-lg:flex-none max-lg:overflow-visible lg:min-h-0 lg:overflow-y-auto lg:overscroll-y-contain lg:px-2 lg:pb-[22px] xl:px-3"
             >
               <AnimatePresence mode="wait">
                 <motion.div key={view} variants={viewV} initial="hidden" animate="show" exit="exit">
@@ -5424,7 +5557,7 @@ export default function NiceDashboard({
                       q={q}
                       listings={listings}
                       onStatusChange={(id, status) => {
-                        // TODO: API B10 — replace mock update with listing moderation API.
+                        // TODO: API B10 · replace mock update with listing moderation API.
                         setListings((current) =>
                           current.map((listing) =>
                             listing.id === id ? { ...listing, status } : listing,
@@ -5497,19 +5630,28 @@ export default function NiceDashboard({
           ) : null}
         </AnimatePresence>
 
+        <DashboardAlertDialog
+          open={!!alert}
+          message={alert?.msg ?? ""}
+          onClose={() => setAlert(null)}
+        />
+
         <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[84px] z-[70] flex justify-center px-4 lg:bottom-6">
           <AnimatePresence>
             {toast ? (
-              <motion.p
+              <motion.div
                 key={toast.id}
                 initial={{ opacity: 0, y: 18, scale: 0.96 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 10, transition: { duration: 0.3, ease: E_IN } }}
                 transition={{ type: "spring", bounce: 0, duration: 0.45 }}
-                className="max-w-full rounded-full bg-[var(--fy-950)] px-[18px] py-3 text-sm font-medium text-[#f1f8f3] shadow-[0_16px_40px_-14px_rgb(13_58_35/0.6)]"
+                className="pointer-events-auto flex max-w-[min(100%,360px)] items-center gap-2.5 rounded-2xl border border-[var(--border)] bg-card px-4 py-3 text-sm font-medium text-foreground shadow-[0_16px_40px_-14px_rgb(13_58_35/0.35)]"
               >
-                {toast.msg}
-              </motion.p>
+                <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#0AA516]/12 text-[#0AA516]" aria-hidden="true">
+                  <Check className="h-4 w-4" strokeWidth={2.5} />
+                </span>
+                <span>{toast.msg}</span>
+              </motion.div>
             ) : null}
           </AnimatePresence>
         </div>

@@ -4,7 +4,7 @@
     "backend": {
       "root": "backend",
       "framework": "express",
-      "entrypoint": "src/app.js",
+      "entrypoint": "src/vercel.js",
       "installCommand": "npm install"
     },
     "frontend": {

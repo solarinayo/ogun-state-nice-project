@@ -9,6 +9,7 @@ import { CatalogImage } from '@/components/marketplace/CatalogImage';
 import { t as translate, type AppLocale } from '@/lib/i18n/messages';
 import { fetchVendorAiReply } from '@/services/ai';
 import { OGUN_COLORS } from '@/lib/brand';
+import { niceInputClass } from '@/lib/nice-form';
 import { vendorReply } from './vendor-chat-fallback';
 
 export type ChatMessage = {
@@ -170,6 +171,7 @@ export function VendorChatSheet({
                   productId={product.id}
                   src={product.imageSrc}
                   alt=""
+                  kind={product.kind}
                   className="h-full w-full object-cover"
                 />
               </span>
@@ -299,7 +301,7 @@ export function VendorChatSheet({
                   placeholder={
                     product.kind === 'material' ? t('chat.placeholder.mat') : t('chat.placeholder.eq')
                   }
-                  className="h-12 min-w-0 flex-1 rounded-full border border-[#0AA516]/25 bg-white px-4 text-[15px] text-slate-800 outline-none placeholder:text-slate-400 focus:border-[#0AA516] focus:ring-2 focus:ring-[#0AA516]/25"
+                  className={niceInputClass({ pill: true, className: 'min-w-0 flex-1 text-slate-800' })}
                 />
                 <button
                   type="submit"

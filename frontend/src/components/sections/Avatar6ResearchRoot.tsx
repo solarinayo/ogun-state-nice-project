@@ -1,9 +1,7 @@
 'use client';
 
-import dynamic from 'next/dynamic';
+import Avatar6Research from '@/sections/avatar-6-research/App.jsx';
 import '@/sections/avatar-6-research/style.css';
-
-const Avatar6Research = dynamic(() => import('@/sections/avatar-6-research/App.jsx'), { ssr: false });
 
 export function Avatar6ResearchRoot({ className = '' }: { className?: string }) {
   return (

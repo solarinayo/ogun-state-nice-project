@@ -16,7 +16,9 @@ const env = {
     process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL || 'postgres://postgres:postgres@localhost:5432/nice',
   jwtSecret: process.env.JWT_SECRET || DEV_SECRET,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
-  corsOrigin: process.env.CORS_ORIGIN || 'http://localhost:3000',
+  corsOrigin:
+    process.env.CORS_ORIGIN ||
+    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000'),
   googleClientId: process.env.GOOGLE_CLIENT_ID || process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || '',
 };
 

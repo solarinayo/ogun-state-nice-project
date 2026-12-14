@@ -21,11 +21,13 @@ const VIEWS = new Set<string>([
   'quotations',
 ]);
 
-export function parseDashboardDeepLink(params: URLSearchParams) {
-  const rawView = params.get('view');
+type SearchParamsLike = { get(name: string): string | null };
+
+export function parseDashboardDeepLink(params: SearchParamsLike | null | undefined) {
+  const rawView = params?.get('view');
   const view = rawView && VIEWS.has(rawView) ? (rawView as NiceBoardView) : null;
-  const q = params.get('q')?.trim() ?? '';
-  const product = params.get('product')?.trim() ?? '';
+  const q = params?.get('q')?.trim() ?? '';
+  const product = params?.get('product')?.trim() ?? '';
   return { view, q, product: product || null };
 }
 

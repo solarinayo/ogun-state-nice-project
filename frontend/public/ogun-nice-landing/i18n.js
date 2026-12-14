@@ -2,7 +2,7 @@
 window.I18N = {
   langs: ['en', 'yo', 'ha', 'ig'],
   text: {
-    title: ['OGUN NICE — Industrial raw materials and equipment', 'OGUN NICE — Ohun èlò aise àti ẹ̀rọ ilé iṣẹ́', 'OGUN NICE — Kayan masana\'antu da injina', 'OGUN NICE — Akụrụngwa na ngwa ụlọ ọrụ'],
+    title: ['OGUN NICE · Industrial raw materials and equipment', 'OGUN NICE · Ohun èlò aise àti ẹ̀rọ ilé iṣẹ́', 'OGUN NICE · Kayan masana\'antu da injina', 'OGUN NICE · Akụrụngwa na ngwa ụlọ ọrụ'],
     navHow: ['How it works', 'Bí ó ṣe ń ṣiṣẹ́', 'Yadda yake aiki', 'Otu o si arụ ọrụ'],
     navCat: ['Categories', 'Àwọn ẹ̀ka', 'Rukunoni', 'Ụdị dị iche iche'],
     signIn: ['Sign in', 'Wọlé', 'Shiga', 'Banye'],

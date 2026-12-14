@@ -54,10 +54,12 @@ export function LoginForm({
       >
         <AuthFields
           isLogin
-          defaultEmail={persona?.defaultEmail}
-          defaultPassword={showDemoHints && persona ? persona.defaultDemoPassword : undefined}
+          defaultEmail={persona?.id === 'admin' ? undefined : persona?.defaultEmail}
+          defaultPassword={
+            showDemoHints && persona && persona.id !== 'admin' ? persona.defaultDemoPassword : undefined
+          }
         />
-        {showDemoHints && persona ? (
+        {showDemoHints && persona && persona.id !== 'admin' ? (
           <p className="rounded-lg border border-brand-100 bg-brand-50 px-3 py-2 text-xs leading-relaxed text-brand-900">
             <strong className="font-semibold">Demo:</strong> {persona.defaultEmail} /{' '}
             {persona.defaultDemoPassword}
@@ -81,10 +83,9 @@ export function LoginForm({
 
 export function LoginPortalGrid() {
   return (
-    <div className="grid w-full max-w-3xl gap-3 sm:grid-cols-3">
+    <div className="grid w-full max-w-3xl gap-3 sm:grid-cols-2">
       {(
         [
-          { href: '/login/admin', label: 'Admin', desc: 'Cluster operations' },
           { href: '/login/customer', label: 'Customer', desc: 'Rent & buy' },
           { href: '/login/vendor', label: 'Vendor', desc: 'List & fulfil' },
         ] as const

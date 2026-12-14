@@ -9,13 +9,14 @@ import { getAuthErrorMessage, useAuth } from '@/contexts/AuthContext';
 import type { LoginPersonaConfig } from '@/lib/login-personas';
 import { useLocale } from '@/contexts/LocaleContext';
 import { LanguageSwitcher } from '@/components/marketplace/LanguageSwitcher';
+import { AuthDivider } from '@/components/auth/AuthDivider';
 import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
 
 const DEFAULT_SIDE = {
   kicker: 'OGUN CLUSTER',
   title: 'One login. Two marketplaces.',
   support:
-    'Rent verified construction equipment and source raw materials from businesses in the Ogun cluster — equipment rental and materials on a single account.',
+    'Rent verified construction equipment and source raw materials from businesses in the Ogun cluster · equipment rental and materials on a single account.',
 };
 
 const PERSONA_SIDE: Record<string, { kicker: string; title: string; support: string }> = {
@@ -37,6 +38,7 @@ const PERSONA_SIDE: Record<string, { kicker: string; title: string; support: str
 };
 
 const showDemoHints = process.env.NODE_ENV === 'development';
+const googleSignInEnabled = Boolean(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID);
 
 function PortalLoginScreenInner({
   persona,
@@ -47,7 +49,7 @@ function PortalLoginScreenInner({
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const nextPath = searchParams.get('next');
+  const nextPath = searchParams?.get('next');
   const safeNext =
     nextPath && nextPath.startsWith('/') && !nextPath.startsWith('//') ? nextPath : '/dashboard';
   const { login, loginWithGoogle } = useAuth();
@@ -64,7 +66,7 @@ function PortalLoginScreenInner({
     const email = String(fd.get('email') || '').trim();
     const password = String(fd.get('password') || '');
     if (!password) {
-      setError('Enter your password.');
+      setError(t('auth.enterPassword'));
       return;
     }
     setSubmitting(true);
@@ -87,10 +89,8 @@ function PortalLoginScreenInner({
         </Link>
       ) : null}
 
-      <h2 className="portal-step-title">{persona?.title ?? 'Welcome back'}</h2>
-      <p className="portal-step-sub">
-        {persona?.subtitle ?? 'Sign in with the email you used to register your business.'}
-      </p>
+      <h2 className="portal-step-title">{persona?.title ?? t('auth.welcomeBack')}</h2>
+      <p className="portal-step-sub">{persona?.subtitle ?? t('auth.signInSubtitle')}</p>
 
       {showHub ? (
         <div className="portal-hub-grid">
@@ -102,22 +102,13 @@ function PortalLoginScreenInner({
             <strong>{t('auth.vendor')}</strong>
             <span>{t('auth.listServe')}</span>
           </Link>
-          <Link href="/login/admin" className="portal-hub-link">
-            <strong>{t('auth.admin')}</strong>
-            <span>{t('auth.approvals')}</span>
-          </Link>
         </div>
       ) : null}
 
-      {showHub ? (
-        <p className="portal-field-hint" style={{ marginTop: 20, textAlign: 'center' }}>
-          {t('auth.orEmail')}
-        </p>
-      ) : null}
-
-      {persona?.id === 'customer' || showHub ? (
+      {googleSignInEnabled && (persona?.id === 'customer' || showHub) ? (
         <>
           <GoogleSignInButton
+            className={showHub ? 'portal-social-wrap portal-social-wrap--after-hub' : 'portal-social-wrap'}
             disabled={submitting}
             onCredential={async (idToken) => {
               setError(null);
@@ -131,9 +122,7 @@ function PortalLoginScreenInner({
               }
             }}
           />
-          <p className="portal-field-hint" style={{ margin: '14px 0', textAlign: 'center' }}>
-            {t('auth.orEmail')}
-          </p>
+          <AuthDivider label={t('auth.orEmail')} />
         </>
       ) : null}
 
@@ -144,7 +133,7 @@ function PortalLoginScreenInner({
           </p>
         ) : null}
         <div className="portal-field">
-          <label htmlFor="email">Email</label>
+          <label htmlFor="email">{t('auth.email')}</label>
           <input
             id="email"
             name="email"
@@ -152,23 +141,25 @@ function PortalLoginScreenInner({
             inputMode="email"
             autoComplete="email"
             required
-            placeholder="you@business.com"
-            defaultValue={persona?.defaultEmail}
+            placeholder={t('auth.emailPlaceholder')}
+            defaultValue={persona?.id === 'admin' ? undefined : persona?.defaultEmail}
           />
         </div>
         <div className="portal-field">
-          <label htmlFor="password">Password</label>
+          <label htmlFor="password">{t('auth.password')}</label>
           <input
             id="password"
             name="password"
             type="password"
             autoComplete="current-password"
             required
-            placeholder="Enter your password"
-            defaultValue={showDemoHints && persona ? persona.defaultDemoPassword : undefined}
+            placeholder={t('auth.passwordPlaceholder')}
+            defaultValue={
+              showDemoHints && persona && persona.id !== 'admin' ? persona.defaultDemoPassword : undefined
+            }
           />
         </div>
-        {showDemoHints && persona ? (
+        {showDemoHints && persona && persona.id !== 'admin' ? (
           <p className="portal-field-hint" style={{ color: '#059669', fontWeight: 500 }}>
             Demo: {persona.defaultEmail} / {persona.defaultDemoPassword}
           </p>

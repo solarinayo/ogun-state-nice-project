@@ -1,0 +1,120 @@
+/**
+ * OGUN NICE form controls — same language as portal login/register:
+ * 14px radius, green focus ring, clear borders (not Fernly inset fields).
+ */
+
+.nice-field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.nice-label {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: hsl(var(--foreground));
+}
+
+.nice-hint {
+  font-size: 12px;
+  line-height: 1.45;
+  color: hsl(var(--muted-foreground));
+}
+
+.nice-error {
+  font-size: 13px;
+  font-style: normal;
+  color: #d93025;
+}
+
+.nice-input,
+textarea.nice-input,
+select.nice-input {
+  width: 100%;
+  min-height: 3rem;
+  padding: 12px 16px;
+  border: 1px solid #d8dde6;
+  border-radius: 14px;
+  font-size: 15px;
+  font-family: inherit;
+  line-height: 1.4;
+  color: hsl(var(--foreground));
+  background: #f8faf9;
+  outline: none;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    background 0.15s ease;
+}
+
+.nice-input::placeholder,
+textarea.nice-input::placeholder {
+  color: #9ca3af;
+}
+
+.nice-input:hover:not(:disabled):not([readonly]),
+textarea.nice-input:hover:not(:disabled):not([readonly]),
+select.nice-input:hover:not(:disabled) {
+  border-color: #c5ccd8;
+}
+
+.nice-input:focus,
+textarea.nice-input:focus,
+select.nice-input:focus {
+  border-color: #0aa516;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(10, 165, 22, 0.2);
+}
+
+.nice-input--multiline {
+  min-height: 5.5rem;
+  resize: vertical;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
+.nice-input--error,
+textarea.nice-input--error,
+select.nice-input--error,
+.nice-input[aria-invalid='true'],
+textarea.nice-input[aria-invalid='true'],
+select.nice-input[aria-invalid='true'] {
+  border-color: #d93025;
+  box-shadow: 0 0 0 2px rgba(217, 48, 37, 0.12);
+}
+
+.nice-input--readonly,
+.nice-input:disabled {
+  cursor: not-allowed;
+  opacity: 0.78;
+  background: hsl(var(--muted));
+}
+
+.nice-input--pill {
+  border-radius: 9999px;
+  min-height: 3rem;
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+
+.fy-dark .nice-input,
+.fy-dark textarea.nice-input,
+.fy-dark select.nice-input {
+  border-color: color-mix(in srgb, hsl(var(--border)) 80%, #3d4f44);
+  background: color-mix(in srgb, hsl(var(--card)) 88%, #0f1412);
+  color: hsl(var(--foreground));
+}
+
+.fy-dark .nice-input:focus,
+.fy-dark textarea.nice-input:focus,
+.fy-dark select.nice-input:focus {
+  background: hsl(var(--card));
+  border-color: #3ecf4a;
+  box-shadow: 0 0 0 3px rgba(62, 207, 74, 0.22);
+}
+
+.fy-root input[type='date'].nice-input::-webkit-calendar-picker-indicator {
+  opacity: 0.55;
+  cursor: pointer;
+}

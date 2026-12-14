@@ -2,12 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowLeft, ArrowRight, BadgeCheck, CreditCard, Loader2, MapPin, MessageCircle } from 'lucide-react';
-import {
-  MarketplaceBookingDetailsStep,
-  OnboardProgress,
-  type DetailStep,
-} from '@/components/dashboard/MarketplaceBookingDetailsStep';
+import { ArrowRight, MapPin } from 'lucide-react';
+import { MarketplaceBookingDetailsStep, type DetailStep } from '@/components/dashboard/MarketplaceBookingDetailsStep';
 import {
   catalogById,
   publishedCatalog,
@@ -20,11 +16,12 @@ import {
   openPaystackEscrow,
 } from '@/lib/paystack-escrow';
 import { VendorChatSheet } from '@/components/dashboard/VendorChatSheet';
+import { CautionFeeNotice } from '@/components/marketplace/CautionFeeNotice';
 import { CatalogImage } from '@/components/marketplace/CatalogImage';
 import { isValidCheckoutEmail, resolveCheckoutEmail } from '@/lib/checkout-email';
 import { useLocale } from '@/contexts/LocaleContext';
 
-export type BookingFlowStep = 'browse' | 'details' | 'checkout';
+export type BookingFlowStep = 'browse' | 'details';
 export type CatalogMode = 'equipment' | 'material';
 
 export type TrackedBooking = {
@@ -69,7 +66,19 @@ type Draft = {
   termsAccepted: boolean;
 };
 
-const DETAIL_STEPS: DetailStep[] = ['contact', 'schedule', 'site', 'confirm'];
+const DETAIL_STEPS: DetailStep[] = ['booking', 'site', 'confirm'];
+
+function profileContactFields(userName: string, userEmail?: string, userPhone?: string | null) {
+  const phone = userPhone?.trim() ?? '';
+  const email = resolveCheckoutEmail(userEmail, userName);
+  return {
+    contactName: userName,
+    contactPhone: phone,
+    contactEmail: email,
+    siteContactName: userName,
+    siteContactPhone: phone,
+  };
+}
 
 function digitsOnlyPhone(value: string) {
   return value.replace(/\D/g, '');
@@ -89,25 +98,24 @@ function detailsValidation(draft: Draft): string | null {
   return null;
 }
 
-function detailStepValidation(step: DetailStep, draft: Draft): string | null {
-  if (step === 'contact') {
-    if (!draft.contactName.trim()) return 'Your name';
-    if (!isValidNgPhone(draft.contactPhone)) return 'Valid phone';
+function detailStepValidation(
+  step: DetailStep,
+  draft: Draft,
+  tr: (key: string) => string,
+): string | null {
+  if (step === 'booking') {
+    if (!draft.contactName.trim()) return tr('validation.fullName');
+    if (!isValidNgPhone(draft.contactPhone)) return tr('validation.phone');
+    if (!isValidCheckoutEmail(draft.contactEmail.trim())) return tr('validation.email');
     return null;
   }
   if (step === 'site') {
-    if (!draft.siteAddress.trim()) return 'Address';
-    if (!isValidNgPhone(draft.siteContactPhone)) return 'On-site phone';
+    if (!draft.siteAddress.trim()) return tr('validation.siteAddress');
+    if (!isValidNgPhone(draft.siteContactPhone)) return tr('validation.phoneOnsite');
     return null;
   }
-  if (step === 'confirm' && !draft.termsAccepted) return 'Accept terms';
+  if (step === 'confirm' && !draft.termsAccepted) return tr('validation.escrowTerms');
   return null;
-}
-
-function FlowStepper({ step }: { step: BookingFlowStep }) {
-  const idx = step === 'browse' ? 1 : step === 'details' ? 2 : 3;
-  const label = idx === 1 ? 'Pick' : idx === 2 ? 'Details' : 'Pay';
-  return <OnboardProgress label={label} index={idx} total={3} />;
 }
 
 export const SEED_TRACKED: TrackedBooking[] = [
@@ -144,7 +152,7 @@ export const SEED_TRACKED: TrackedBooking[] = [
   {
     id: 'trk-2',
     productId: 'cement',
-    title: 'Cement — 100 bags',
+    title: 'Cement · 100 bags',
     vendor: 'Materials hub',
     customerName: 'Funmi Adeola',
     kind: 'material',
@@ -217,7 +225,7 @@ export function MarketplaceBookingFlow({
   userEmail?: string;
   userPhone?: string | null;
   initialProductId?: string | null;
-  onToast: (msg: string) => void;
+  onToast: (msg: string, asAlert?: boolean) => void;
   onConsumedInitial?: () => void;
   onPaid: (booking: TrackedBooking) => void;
 }) {
@@ -227,7 +235,7 @@ export function MarketplaceBookingFlow({
   const [chatProduct, setChatProduct] = useState<CatalogProduct | null>(null);
   const [chatOpen, setChatOpen] = useState(false);
   const [checkoutEmail, setCheckoutEmail] = useState(() => resolveCheckoutEmail(userEmail, userName));
-  const [detailStep, setDetailStep] = useState<DetailStep>('contact');
+  const [detailStep, setDetailStep] = useState<DetailStep>('booking');
   const { locale, t } = useLocale();
   const isMachines = mode === 'equipment';
 
@@ -272,6 +280,7 @@ export function MarketplaceBookingFlow({
 
   function startDetails(product: CatalogProduct) {
     const start = todayIso();
+    const contact = profileContactFields(userName, userEmail, userPhone);
     setDraft({
       product,
       startDate: start,
@@ -281,13 +290,9 @@ export function MarketplaceBookingFlow({
       siteAddress: '',
       notes: '',
       needDelivery: product.kind === 'material' || product.mobility === 'movable',
-      contactName: userName,
-      contactPhone: userPhone?.trim() ?? '',
-      contactEmail: resolveCheckoutEmail(userEmail, userName),
       companyOrProject: '',
-      siteContactName: userName,
-      siteContactPhone: userPhone?.trim() ?? '',
       lga: 'Abeokuta South',
+      ...contact,
       deliveryWindow: 'flexible',
       needOperator: product.kind === 'equipment' && product.mobility === 'movable',
       powerAvailable: product.mobility === 'stationary',
@@ -295,37 +300,39 @@ export function MarketplaceBookingFlow({
       offloadAtSite: product.kind === 'material',
       termsAccepted: false,
     });
-    setDetailStep('contact');
+    setDetailStep('booking');
     setStep('details');
     setChatOpen(false);
     setChatProduct(null);
   }
 
-  function continueToCheckout() {
-    if (!draft) return;
-    const err = detailsValidation(draft);
-    if (err) {
-      onToast(err);
-      return;
-    }
-    if (isValidCheckoutEmail(draft.contactEmail.trim())) setCheckoutEmail(draft.contactEmail.trim());
-    setChatProduct(draft.product);
-    setStep('checkout');
-  }
-
   function advanceDetail() {
     if (!draft) return;
-    const err = detailStepValidation(detailStep, draft);
+    const err = detailStepValidation(detailStep, draft, t);
     if (err) {
-      onToast(err);
+      onToast(err, true);
       return;
     }
     if (detailStep === 'confirm') {
-      continueToCheckout();
+      if (isValidCheckoutEmail(draft.contactEmail.trim())) setCheckoutEmail(draft.contactEmail.trim());
+      if (!isValidCheckoutEmail(email)) {
+        onToast(t('validation.emailPaystack'), true);
+        return;
+      }
+      void pay();
       return;
     }
     const i = DETAIL_STEPS.indexOf(detailStep);
-    if (i < DETAIL_STEPS.length - 1) setDetailStep(DETAIL_STEPS[i + 1]!);
+    if (i < DETAIL_STEPS.length - 1) {
+      const next = DETAIL_STEPS[i + 1]!;
+      if (next === 'confirm' && isValidCheckoutEmail(draft.contactEmail.trim())) {
+        setCheckoutEmail(draft.contactEmail.trim());
+      }
+      if (next === 'confirm') {
+        setChatProduct(draft.product);
+      }
+      setDetailStep(next);
+    }
   }
 
   function backDetail() {
@@ -337,7 +344,7 @@ export function MarketplaceBookingFlow({
   const pay = useCallback(async () => {
     if (!draft || !pricing || busy) return;
     if (!isValidCheckoutEmail(email)) {
-      onToast('Enter a valid email for Paystack receipt');
+      onToast(t('validation.emailPaystackShort'), true);
       return;
     }
     setBusy(true);
@@ -368,7 +375,7 @@ export function MarketplaceBookingFlow({
         reference: receipt.escrowId,
       };
       onPaid(entry);
-      onToast('Payment secured in escrow — open Tracking to follow progress.');
+      onToast('Payment secured in escrow · open Tracking to follow progress.');
       setDraft(null);
       setStep('browse');
     } catch (err) {
@@ -397,13 +404,13 @@ export function MarketplaceBookingFlow({
           {step === 'browse' ? (
             <p className="mt-1.5 max-w-lg text-[14px] leading-relaxed text-muted-foreground">
               {isMachines
-                ? 'Verified hire — pick dates, pay escrow, track on site.'
+                ? 'Verified hire · pick dates, pay escrow, track on site.'
                 : 'Compare bulk prices, set quantity and delivery, chat the vendor on pay, then track supply to site.'}
             </p>
           ) : (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-3 w-full max-w-sm">
-              <FlowStepper step={step} />
-            </motion.div>
+            <p className="mt-2 text-[13px] font-medium text-muted-foreground">
+              Step {detailIndex} of 3 · {detailStep === 'booking' ? 'contact & dates' : detailStep === 'site' ? 'site' : 'review & pay'}
+            </p>
           )}
         </div>
       </header>
@@ -435,6 +442,7 @@ export function MarketplaceBookingFlow({
                       productId={p.id}
                       src={p.imageSrc}
                       alt={p.imageAlt}
+                      kind={p.kind}
                       className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
                     />
                     <span className="absolute left-3 top-3 rounded-full bg-card/95 px-2.5 py-1 text-[11px] font-semibold shadow-sm">
@@ -446,22 +454,15 @@ export function MarketplaceBookingFlow({
                     </span>
                   </div>
                   <div className="flex flex-1 flex-col gap-2 p-4 sm:p-5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-[17px] font-semibold tracking-[-0.02em]">{p.title}</h2>
-                      {p.vendorVerified ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#0AA516]/12 px-2 py-0.5 text-[10px] font-semibold text-[#15492D]">
-                          <BadgeCheck className="h-3 w-3 text-[#0AA516]" aria-hidden />
-                          Verified
-                        </span>
-                      ) : null}
-                    </div>
+                    <h2 className="text-[17px] font-semibold tracking-[-0.02em]">{p.title}</h2>
                     <p className="line-clamp-2 text-[13px] text-muted-foreground">{p.blurb}</p>
                     <p className="mt-auto flex items-center gap-1.5 pt-2 text-[12.5px] text-[var(--fy-faint)]">
                       <MapPin className="h-3.5 w-3.5" />
                       {p.location} · {p.vendor}
                     </p>
-                    <div className="flex flex-col gap-2 border-t border-border pt-3">
+                    <div className="flex w-full flex-col gap-2 border-t border-border pt-3">
                       <span className="text-[14px] font-semibold text-[var(--fy-text)]">{rateLabel(p)}</span>
+                      {p.cautionFeeNgn ? <CautionFeeNotice amountNgn={p.cautionFeeNgn} /> : null}
                       <button
                         type="button"
                         onClick={() => startDetails(p)}
@@ -489,7 +490,7 @@ export function MarketplaceBookingFlow({
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            className="rounded-[24px] border border-[var(--border)] bg-card p-5 shadow-[var(--fy-shadow)] sm:p-8"
+            className="rounded-[24px] border border-[var(--border)] bg-card p-5 shadow-[var(--fy-shadow)] sm:p-8 lg:p-10"
           >
             <MarketplaceBookingDetailsStep
               draft={draft}
@@ -498,114 +499,18 @@ export function MarketplaceBookingFlow({
               detailIndex={detailIndex}
               pricing={pricing}
               bookLabel={draft.product.kind === 'material' ? t('market.order') : t('market.book')}
+              checkoutEmail={checkoutEmail}
+              onCheckoutEmailChange={(value) => {
+                setCheckoutEmail(value);
+                setDraft((current) => (current ? { ...current, contactEmail: value } : current));
+              }}
+              paystackEmailLocked={paystackEmailLocked}
+              paying={busy}
+              payLabel={t('market.paySecure')}
+              onChatVendor={() => setChatOpen(true)}
               onBack={backDetail}
               onNext={advanceDetail}
             />
-          </motion.section>
-        ) : null}
-
-        {step === 'checkout' && draft && pricing ? (
-          <motion.section
-            key="checkout"
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            className="mx-auto grid w-full max-w-3xl gap-4"
-          >
-            <button
-              type="button"
-              onClick={() => setStep('details')}
-              className="fy-focus inline-flex w-fit items-center gap-1.5 text-[13px] font-semibold text-muted-foreground hover:text-foreground"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              Edit details
-            </button>
-
-            <div className="rounded-[24px] border border-[var(--border)] bg-card p-5 shadow-[var(--fy-shadow)] sm:p-7">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                <div className="flex items-start gap-3">
-                  <span className="grid h-11 w-11 place-items-center rounded-full bg-[var(--fy-soft)] text-[var(--fy-700)]">
-                    <CreditCard className="h-5 w-5" />
-                  </span>
-                  <div>
-                    <h2 className="text-[20px] font-semibold tracking-[-0.02em]">{t('market.escrowCheckout')}</h2>
-                    <p className="mt-1 text-[14px] text-muted-foreground">{t('market.paystackHint')}</p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setChatOpen(true)}
-                  className="fy-focus inline-flex h-11 items-center justify-center gap-2 rounded-full border-2 border-[#0AA516] bg-[#0AA516]/10 px-5 text-[14px] font-semibold text-[#15492D]"
-                >
-                  <MessageCircle className="h-4 w-4 text-[#0AA516]" />
-                  {t('market.chatVendor')}
-                </button>
-              </div>
-
-              <div className="mt-5 grid gap-1.5 text-[14px]">
-                <span className="font-semibold text-foreground">{t('market.paystackEmail')}</span>
-                {paystackEmailLocked ? (
-                  <p className="fy-focus flex h-12 items-center rounded-2xl border border-[var(--border)] bg-muted px-4 text-[15px] font-medium">
-                    {checkoutEmail}
-                  </p>
-                ) : (
-                  <input
-                    type="email"
-                    value={checkoutEmail}
-                    onChange={(e) => setCheckoutEmail(e.target.value)}
-                    autoComplete="email"
-                    className="fy-focus h-12 rounded-2xl border border-[var(--border)] bg-card px-4 text-[15px] outline-none focus:border-[#0AA516] focus:ring-2 focus:ring-[#0AA516]/25"
-                  />
-                )}
-                <p className="text-[12px] text-muted-foreground">From your account — update in Settings if needed.</p>
-              </div>
-
-              <dl className="mt-6 grid gap-3 rounded-[18px] bg-muted p-4 text-[14px] sm:grid-cols-2">
-                <div>
-                  <dt className="text-[12px] text-muted-foreground">Item</dt>
-                  <dd className="mt-0.5 font-semibold">{draft.product.title}</dd>
-                </div>
-                <div>
-                  <dt className="text-[12px] text-muted-foreground">Vendor</dt>
-                  <dd className="mt-0.5 font-semibold">{draft.product.vendor}</dd>
-                </div>
-                <div className="sm:col-span-2">
-                  <dt className="text-[12px] text-muted-foreground">Site</dt>
-                  <dd className="mt-0.5 font-medium">{draft.siteAddress}</dd>
-                </div>
-                <div className="sm:col-span-2">
-                  <dt className="text-[12px] text-muted-foreground">Charges</dt>
-                  <dd className="mt-0.5 font-medium">{pricing.breakdown}</dd>
-                </div>
-              </dl>
-
-              <div className="mt-5 flex flex-wrap items-end justify-between gap-3 border-t border-border pt-5">
-                <div>
-                  <p className="text-[12px] text-muted-foreground">Amount due</p>
-                  <p className="text-[28px] font-semibold tracking-[-0.03em] text-[var(--fy-text)]">
-                    {formatNgn(pricing.amount)}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void pay()}
-                  className="fy-primary fy-focus inline-flex h-12 min-w-[180px] items-center justify-center gap-2 rounded-full px-6 text-[15px] font-semibold disabled:opacity-60"
-                >
-                  {busy ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      Opening Paystack…
-                    </>
-                  ) : (
-                    <>
-                      {t('market.paySecure')}
-                      <ArrowRight className="h-4 w-4" />
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
           </motion.section>
         ) : null}
       </AnimatePresence>

@@ -10,10 +10,11 @@ import {
   type ComplianceDraft,
   type VendorApplication,
 } from '@/services/application';
+import { niceFieldClass, niceInputClass, niceLabelClass } from '@/lib/nice-form';
 
 const STATUS_LABEL: Record<string, string> = {
   draft: 'In progress',
-  submitted: 'Submitted — awaiting admin',
+  submitted: 'Submitted · awaiting admin',
   under_review: 'Under review',
   needs_info: 'More information needed',
   approved: 'Approved',
@@ -228,7 +229,7 @@ export function ListingApplicationView({
               checked={!!form.no_stolen_equipment_ack}
               onChange={(v) => patch({ no_stolen_equipment_ack: v })}
             >
-              I confirm listed equipment and materials are legally owned or authorized for sale/hire — nothing stolen
+              I confirm listed equipment and materials are legally owned or authorized for sale/hire · nothing stolen
               or encumbered without disclosure.
             </CheckRow>
             <CheckRow
@@ -241,7 +242,7 @@ export function ListingApplicationView({
             </CheckRow>
             {form.litigation_declared ? (
               <textarea
-                className={`${inputCls} min-h-[72px] resize-y`}
+                className={niceInputClass({ multiline: true, className: 'min-h-[72px]' })}
                 value={form.litigation_details || ''}
                 onChange={(e) => patch({ litigation_details: e.target.value })}
                 placeholder="Brief description for admin review"
@@ -275,7 +276,7 @@ export function ListingApplicationView({
               </button>
             </div>
           ) : (
-            <p className="mt-4 text-[13px] font-medium text-[var(--fy-text)]">Your business is approved — you can publish listings from the marketplace tools.</p>
+            <p className="mt-4 text-[13px] font-medium text-[var(--fy-text)]">Your business is approved · you can publish listings from the marketplace tools.</p>
           )}
         </form>
       </div>
@@ -318,8 +319,7 @@ function ViewHead({ title, sub, id }: { title: string; sub: string; id?: string 
   );
 }
 
-const inputCls =
-  'fy-focus-in w-full rounded-[14px] border border-transparent bg-muted px-3 py-2.5 text-[14px] text-foreground placeholder:text-muted-foreground';
+const inputCls = niceInputClass({});
 
 function Field({
   label,
@@ -335,8 +335,8 @@ function Field({
   disabled?: boolean;
 }) {
   return (
-    <label className={`block ${className} ${disabled ? 'opacity-70' : ''}`} htmlFor={id}>
-      <span className="mb-1.5 block text-[12px] font-semibold text-foreground">{label}</span>
+    <label className={`${niceFieldClass} ${className} ${disabled ? 'opacity-70' : ''}`} htmlFor={id}>
+      <span className={niceLabelClass}>{label}</span>
       {children}
     </label>
   );

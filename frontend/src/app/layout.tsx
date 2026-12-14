@@ -10,7 +10,7 @@ const plusJakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: 'OGUN NICE — Equipment Rental & Raw Materials Marketplace',
+  title: 'OGUN NICE · Equipment Rental & Raw Materials Marketplace',
   description:
     'Rent construction equipment and source raw materials from verified businesses in the Ogun State innovation cluster.',
 };

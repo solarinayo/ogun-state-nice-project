@@ -17,7 +17,7 @@ const PLACES = [
 
 const steps = [
   { n: 1, title: 'Register', text: 'One account for hire or supply.' },
-  { n: 2, title: 'Browse & book', text: 'Verified listings with real photos.' },
+  { n: 2, title: 'Browse & book', text: 'Listings with real photos.' },
   { n: 3, title: 'Pay & track', text: 'Paystack escrow and live tracking.' },
 ];
 
