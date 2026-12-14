@@ -1,5 +1,5 @@
 const { z } = require('zod');
-const { generateVendorReply } = require('../services/ai-vendor-reply');
+const { generateVendorReply, generateLandingReply } = require('../services/ai-vendor-reply');
 
 const vendorReplySchema = z.object({
   locale: z.enum(['en', 'yo', 'ha', 'ig']).default('en'),
@@ -61,4 +61,39 @@ async function vendorReply(req, res) {
   });
 }
 
-module.exports = { vendorReplySchema, vendorReply };
+const landingHelpSchema = z.object({
+  locale: z.enum(['en', 'yo', 'ha', 'ig']).default('en'),
+  history: z
+    .array(
+      z.object({
+        role: z.enum(['user', 'assistant']),
+        content: z.string().max(2000),
+      }),
+    )
+    .max(12)
+    .default([]),
+  user_message: z.string().min(1).max(1000),
+});
+
+const LANDING_FALLBACK =
+  'OGUN NICE connects you to verified equipment owners and material suppliers in Ogun State. Sign in, pick a listing, complete the booking steps, chat the vendor on the payment screen, then pay with Paystack escrow.';
+
+async function landingHelp(req, res) {
+  const body = landingHelpSchema.parse(req.body);
+  let text;
+  try {
+    text = await generateLandingReply({
+      locale: body.locale,
+      history: body.history,
+      userMessage: body.user_message,
+    });
+  } catch {
+    text = null;
+  }
+  return res.json({
+    reply: text || LANDING_FALLBACK,
+    ai: Boolean(text),
+  });
+}
+
+module.exports = { vendorReplySchema, vendorReply, landingHelpSchema, landingHelp };

@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { LayoutGrid, type LucideIcon } from 'lucide-react';
+import { LayoutGrid, LogOut, type LucideIcon } from 'lucide-react';
 import type { NiceBoardView } from '@/components/dashboard/NiceDashboard';
 import { useLocale } from '@/contexts/LocaleContext';
 
@@ -26,11 +26,13 @@ export function MobileDockNav({
   onGo,
   navGroups,
   openCount,
+  onLogout,
 }: {
   view: NiceBoardView;
   onGo: (v: NiceBoardView) => void;
   navGroups: { id: string; label: string; items: NavItem[] }[];
   openCount: number;
+  onLogout?: () => void;
 }) {
   const { t } = useLocale();
   const all = useMemo(
@@ -72,9 +74,11 @@ export function MobileDockNav({
     return () => document.removeEventListener('keydown', onKey);
   }, [menuOpen]);
 
-  if (bar.length === 0 && overflow.length === 0) return null;
+  const hasMenu = overflow.length > 0 || Boolean(onLogout);
 
-  const slotCount = bar.length + (overflow.length > 0 ? 1 : 0);
+  if (bar.length === 0 && !hasMenu) return null;
+
+  const slotCount = bar.length + (hasMenu ? 1 : 0);
 
   return (
   <>
@@ -94,7 +98,7 @@ export function MobileDockNav({
     </AnimatePresence>
 
     <AnimatePresence>
-      {menuOpen && overflow.length > 0 ? (
+      {menuOpen && hasMenu ? (
         <motion.div
           ref={sheetRef}
           id={sheetId}
@@ -129,6 +133,21 @@ export function MobileDockNav({
                 </li>
               );
             })}
+            {onLogout ? (
+              <li className="mt-1 border-t border-slate-100 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onLogout();
+                  }}
+                  className="flex h-12 w-full items-center gap-3 rounded-2xl px-3 text-[15px] font-medium text-rose-600 hover:bg-rose-50"
+                >
+                  <LogOut className="h-5 w-5" strokeWidth={1.75} />
+                  {t('shell.signOut')}
+                </button>
+              </li>
+            ) : null}
           </ul>
         </motion.div>
       ) : null}
@@ -179,7 +198,7 @@ export function MobileDockNav({
           );
         })}
 
-        {overflow.length > 0 ? (
+        {hasMenu ? (
           <li>
             <button
               ref={menuRef}

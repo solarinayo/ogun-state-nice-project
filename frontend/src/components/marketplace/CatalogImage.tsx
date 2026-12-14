@@ -15,7 +15,8 @@ export function CatalogImage({
   className?: string;
 }) {
   const fallback = catalogImageSrc(productId, src);
-  const [current, setCurrent] = useState(src.startsWith('/demo/') ? src : fallback);
+  const primary = src.startsWith('/demo/') ? fallback : src;
+  const [current, setCurrent] = useState(primary);
 
   return (
     // eslint-disable-next-line @next/next/no-img-element

@@ -24,11 +24,35 @@ export type CatalogProduct = {
   unit?: string;
   pricePerUnit?: number;
   minQty?: number;
+  vendorVerified: boolean;
+  cautionFeeNgn?: number;
 };
 
 import { catalogImageSrc } from '@/lib/catalog-image';
+import { catalogPhoto } from '@/lib/catalog-photos';
 
-export const MARKETPLACE_CATALOG: CatalogProduct[] = [
+type CatalogSeed = Omit<CatalogProduct, 'vendorVerified' | 'imageSrc'> & {
+  vendorVerified?: boolean;
+  imageSrc?: string;
+  cautionFeeNgn?: number;
+};
+
+function defaultCautionFee(seed: CatalogSeed): number | undefined {
+  if (seed.kind !== 'equipment' || seed.mobility !== 'movable') return undefined;
+  const daily = seed.rateDaily ?? 40_000;
+  return Math.min(600_000, Math.max(20_000, Math.round(daily * 1.5)));
+}
+
+function enrichCatalog(seed: CatalogSeed): CatalogProduct {
+  return {
+    ...seed,
+    vendorVerified: seed.vendorVerified !== false,
+    cautionFeeNgn: seed.cautionFeeNgn ?? defaultCautionFee(seed),
+    imageSrc: catalogPhoto(seed.id, seed.kind),
+  };
+}
+
+const CATALOG_SEED: CatalogSeed[] = [
   {
     id: 'excavator',
     kind: 'equipment',
@@ -232,8 +256,14 @@ export const MARKETPLACE_CATALOG: CatalogProduct[] = [
   },
 ];
 
+export const MARKETPLACE_CATALOG: CatalogProduct[] = CATALOG_SEED.map(enrichCatalog);
+
+export function publishedCatalog() {
+  return MARKETPLACE_CATALOG.filter((p) => p.vendorVerified);
+}
+
 export function catalogById(id: string) {
-  return MARKETPLACE_CATALOG.find((p) => p.id === id);
+  return publishedCatalog().find((p) => p.id === id) ?? MARKETPLACE_CATALOG.find((p) => p.id === id);
 }
 
 export function rateLabel(product: CatalogProduct) {

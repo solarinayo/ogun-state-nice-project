@@ -108,4 +108,31 @@ Do not mention you are AI. Max 3 sentences.`;
   return reply;
 }
 
-module.exports = { generateVendorReply };
+async function generateLandingReply(input) {
+  const { locale, history, userMessage } = input;
+  const langNote =
+    locale === 'yo'
+      ? 'Yorùbá with brief English for money/terms'
+      : locale === 'ha'
+        ? 'Hausa with brief English for money/terms'
+        : locale === 'ig'
+          ? 'Igbo with brief English for money/terms'
+          : 'clear Nigerian English';
+
+  const system = `You are NICE Guide for OGUN NICE — Ogun State marketplace for verified equipment hire and raw materials.
+Explain: browse listings, book with escrow (Paystack), chat vendors before pay, track delivery/hire in dashboard, vendor verification.
+Reply in ${langNote}. Short (max 4 sentences). Do not say you are AI.`;
+
+  const messages = [
+    ...history.slice(-8).map((m) => ({ role: m.role, content: m.content })),
+    { role: 'user', content: userMessage },
+  ];
+
+  return (
+    (await groqChat(messages, system)) ||
+    (await openRouterChat(messages, system)) ||
+    (await geminiChat(messages, system))
+  );
+}
+
+module.exports = { generateVendorReply, generateLandingReply };

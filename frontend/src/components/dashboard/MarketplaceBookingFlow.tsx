@@ -2,22 +2,15 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
+import { ArrowLeft, ArrowRight, BadgeCheck, CreditCard, Loader2, MapPin, MessageCircle } from 'lucide-react';
 import {
-  ArrowLeft,
-  ArrowRight,
-  CalendarDays,
-  Check,
-  Clock,
-  CreditCard,
-  Loader2,
-  MapPin,
-  MessageCircle,
-  Package,
-  Truck,
-} from 'lucide-react';
+  MarketplaceBookingDetailsStep,
+  OnboardProgress,
+  type DetailStep,
+} from '@/components/dashboard/MarketplaceBookingDetailsStep';
 import {
-  MARKETPLACE_CATALOG,
   catalogById,
+  publishedCatalog,
   rateLabel,
   type CatalogProduct,
 } from '@/lib/marketplace-catalog';
@@ -50,24 +43,72 @@ export type TrackedBooking = {
   reference: string;
 };
 
+type DeliveryWindow = 'morning' | 'afternoon' | 'evening' | 'flexible';
+
 type Draft = {
   product: CatalogProduct;
-  /** Equipment movable / materials */
   startDate: string;
   endDate: string;
-  /** Stationary equipment — hours needed */
   hours: number;
   quantity: number;
   siteAddress: string;
   notes: string;
   needDelivery: boolean;
+  contactName: string;
+  contactPhone: string;
+  contactEmail: string;
+  companyOrProject: string;
+  siteContactName: string;
+  siteContactPhone: string;
+  lga: string;
+  deliveryWindow: DeliveryWindow;
+  needOperator: boolean;
+  powerAvailable: boolean;
+  siteAccessNotes: string;
+  offloadAtSite: boolean;
+  termsAccepted: boolean;
 };
 
-const STEPS: { id: BookingFlowStep; label: string; hint: string }[] = [
-  { id: 'browse', label: 'Pick', hint: 'Choose a product' },
-  { id: 'details', label: 'Details', hint: 'Dates & delivery' },
-  { id: 'checkout', label: 'Pay', hint: 'Escrow checkout' },
-];
+const DETAIL_STEPS: DetailStep[] = ['contact', 'schedule', 'site', 'confirm'];
+
+function digitsOnlyPhone(value: string) {
+  return value.replace(/\D/g, '');
+}
+
+function isValidNgPhone(value: string) {
+  const d = digitsOnlyPhone(value);
+  return d.length >= 10 && d.length <= 13;
+}
+
+function detailsValidation(draft: Draft): string | null {
+  if (!draft.contactName.trim()) return 'Enter your name';
+  if (!isValidNgPhone(draft.contactPhone)) return 'Enter a valid phone';
+  if (!draft.siteAddress.trim()) return 'Enter site address';
+  if (!isValidNgPhone(draft.siteContactPhone)) return 'On-site phone required';
+  if (!draft.termsAccepted) return 'Accept escrow terms';
+  return null;
+}
+
+function detailStepValidation(step: DetailStep, draft: Draft): string | null {
+  if (step === 'contact') {
+    if (!draft.contactName.trim()) return 'Your name';
+    if (!isValidNgPhone(draft.contactPhone)) return 'Valid phone';
+    return null;
+  }
+  if (step === 'site') {
+    if (!draft.siteAddress.trim()) return 'Address';
+    if (!isValidNgPhone(draft.siteContactPhone)) return 'On-site phone';
+    return null;
+  }
+  if (step === 'confirm' && !draft.termsAccepted) return 'Accept terms';
+  return null;
+}
+
+function FlowStepper({ step }: { step: BookingFlowStep }) {
+  const idx = step === 'browse' ? 1 : step === 'details' ? 2 : 3;
+  const label = idx === 1 ? 'Pick' : idx === 2 ? 'Details' : 'Pay';
+  return <OnboardProgress label={label} index={idx} total={3} />;
+}
 
 export const SEED_TRACKED: TrackedBooking[] = [
   {
@@ -150,9 +191,11 @@ function calcAmount(draft: Draft): { amount: number; breakdown: string } {
   const days = Math.max(1, daysBetween(draft.startDate, draft.endDate) || 1);
   const rate = p.rateDaily ?? 0;
   const delivery = draft.needDelivery ? 25_000 : 0;
+  const caution = p.cautionFeeNgn ?? 0;
+  const hire = days * rate + delivery;
   return {
-    amount: days * rate + delivery,
-    breakdown: `${days} day${days === 1 ? '' : 's'} × ${formatNgn(rate)}${delivery ? ` + ${formatNgn(delivery)} delivery / return` : ''}`,
+    amount: hire + caution,
+    breakdown: `${days} day${days === 1 ? '' : 's'} × ${formatNgn(rate)}${delivery ? ` + ${formatNgn(delivery)} haulage` : ''}${caution ? ` + ${formatNgn(caution)} caution` : ''}`,
   };
 }
 
@@ -161,6 +204,7 @@ export function MarketplaceBookingFlow({
   mode,
   userName,
   userEmail,
+  userPhone,
   initialProductId,
   onToast,
   onConsumedInitial,
@@ -171,6 +215,7 @@ export function MarketplaceBookingFlow({
   mode: CatalogMode;
   userName: string;
   userEmail?: string;
+  userPhone?: string | null;
   initialProductId?: string | null;
   onToast: (msg: string) => void;
   onConsumedInitial?: () => void;
@@ -182,12 +227,16 @@ export function MarketplaceBookingFlow({
   const [chatProduct, setChatProduct] = useState<CatalogProduct | null>(null);
   const [chatOpen, setChatOpen] = useState(false);
   const [checkoutEmail, setCheckoutEmail] = useState(() => resolveCheckoutEmail(userEmail, userName));
+  const [detailStep, setDetailStep] = useState<DetailStep>('contact');
   const { locale, t } = useLocale();
   const isMachines = mode === 'equipment';
 
   useEffect(() => {
-    setCheckoutEmail(resolveCheckoutEmail(userEmail, userName));
+    const resolved = resolveCheckoutEmail(userEmail, userName);
+    setCheckoutEmail(resolved);
   }, [userEmail, userName]);
+
+  const paystackEmailLocked = isValidCheckoutEmail(userEmail?.trim() ?? '');
 
   // Clear draft when switching Bookings ↔ Marketplace
   useEffect(() => {
@@ -212,7 +261,7 @@ export function MarketplaceBookingFlow({
 
   const products = useMemo(() => {
     const hay = q.trim().toLowerCase();
-    return MARKETPLACE_CATALOG.filter((p) => {
+    return publishedCatalog().filter((p) => {
       if (p.kind !== mode) return false;
       if (!hay) return true;
       return `${p.title} ${p.blurb} ${p.vendor} ${p.location} ${p.tag}`.toLowerCase().includes(hay);
@@ -229,13 +278,60 @@ export function MarketplaceBookingFlow({
       endDate: start,
       hours: product.mobility === 'stationary' ? 8 : 1,
       quantity: product.minQty ?? 1,
-      siteAddress: '48 Olusegun Obasanjo Way, Abeokuta, Ogun State',
+      siteAddress: '',
       notes: '',
       needDelivery: product.kind === 'material' || product.mobility === 'movable',
+      contactName: userName,
+      contactPhone: userPhone?.trim() ?? '',
+      contactEmail: resolveCheckoutEmail(userEmail, userName),
+      companyOrProject: '',
+      siteContactName: userName,
+      siteContactPhone: userPhone?.trim() ?? '',
+      lga: 'Abeokuta South',
+      deliveryWindow: 'flexible',
+      needOperator: product.kind === 'equipment' && product.mobility === 'movable',
+      powerAvailable: product.mobility === 'stationary',
+      siteAccessNotes: '',
+      offloadAtSite: product.kind === 'material',
+      termsAccepted: false,
     });
+    setDetailStep('contact');
     setStep('details');
-    setChatProduct(product);
-    setChatOpen(true);
+    setChatOpen(false);
+    setChatProduct(null);
+  }
+
+  function continueToCheckout() {
+    if (!draft) return;
+    const err = detailsValidation(draft);
+    if (err) {
+      onToast(err);
+      return;
+    }
+    if (isValidCheckoutEmail(draft.contactEmail.trim())) setCheckoutEmail(draft.contactEmail.trim());
+    setChatProduct(draft.product);
+    setStep('checkout');
+  }
+
+  function advanceDetail() {
+    if (!draft) return;
+    const err = detailStepValidation(detailStep, draft);
+    if (err) {
+      onToast(err);
+      return;
+    }
+    if (detailStep === 'confirm') {
+      continueToCheckout();
+      return;
+    }
+    const i = DETAIL_STEPS.indexOf(detailStep);
+    if (i < DETAIL_STEPS.length - 1) setDetailStep(DETAIL_STEPS[i + 1]!);
+  }
+
+  function backDetail() {
+    const i = DETAIL_STEPS.indexOf(detailStep);
+    if (i > 0) setDetailStep(DETAIL_STEPS[i - 1]!);
+    else setStep('browse');
   }
 
   const pay = useCallback(async () => {
@@ -283,7 +379,7 @@ export function MarketplaceBookingFlow({
     }
   }, [busy, draft, email, onPaid, onToast, pricing, userName]);
 
-  const stepIndex = STEPS.findIndex((s) => s.id === step);
+  const detailIndex = DETAIL_STEPS.indexOf(detailStep) + 1;
 
   return (
     <div className="flex w-full flex-col gap-5">
@@ -298,47 +394,18 @@ export function MarketplaceBookingFlow({
           >
             {isMachines ? t('market.bookings') : t('market.marketplace')}
           </h1>
-          <p className="mt-1.5 max-w-xl text-[15px] text-muted-foreground">
-            {isMachines
-              ? 'Hire machines — set dates or hours, pay escrow, then follow progress in Tracking.'
-              : 'Source materials — chat the vendor for price, order with delivery, then track.'}
-          </p>
+          {step === 'browse' ? (
+            <p className="mt-1.5 max-w-lg text-[14px] leading-relaxed text-muted-foreground">
+              {isMachines
+                ? 'Verified hire — pick dates, pay escrow, track on site.'
+                : 'Compare bulk prices, set quantity and delivery, chat the vendor on pay, then track supply to site.'}
+            </p>
+          ) : (
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-3 w-full max-w-sm">
+              <FlowStepper step={step} />
+            </motion.div>
+          )}
         </div>
-        <ol className="flex flex-wrap gap-2" aria-label="Flow steps">
-          {STEPS.map((s, i) => {
-            const on = s.id === step;
-            const done = i < stepIndex;
-            return (
-              <li key={s.id}>
-                <button
-                  type="button"
-                  disabled={s.id !== 'browse' && !draft}
-                  onClick={() => {
-                    if (s.id === 'browse') setStep('browse');
-                    else if (s.id === 'details' && draft) setStep('details');
-                    else if (s.id === 'checkout' && draft) setStep('checkout');
-                  }}
-                  className={`fy-focus inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-[13px] font-semibold transition-colors ${
-                    on
-                      ? 'fy-primary text-white'
-                      : done
-                        ? 'bg-[var(--fy-soft)] text-[var(--fy-text)]'
-                        : 'bg-card text-muted-foreground shadow-[inset_0_0_0_1.5px_var(--fy-line)]'
-                  }`}
-                >
-                  <span
-                    className={`grid h-5 w-5 place-items-center rounded-full text-[11px] ${
-                      on || done ? 'bg-white/20 text-inherit' : 'bg-muted'
-                    }`}
-                  >
-                    {done ? <Check className="h-3 w-3" /> : i + 1}
-                  </span>
-                  {s.label}
-                </button>
-              </li>
-            );
-          })}
-        </ol>
       </header>
 
       <AnimatePresence mode="wait">
@@ -379,8 +446,16 @@ export function MarketplaceBookingFlow({
                     </span>
                   </div>
                   <div className="flex flex-1 flex-col gap-2 p-4 sm:p-5">
-                    <h2 className="text-[17px] font-semibold tracking-[-0.02em]">{p.title}</h2>
-                    <p className="text-[13.5px] text-muted-foreground">{p.blurb}</p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="text-[17px] font-semibold tracking-[-0.02em]">{p.title}</h2>
+                      {p.vendorVerified ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#0AA516]/12 px-2 py-0.5 text-[10px] font-semibold text-[#15492D]">
+                          <BadgeCheck className="h-3 w-3 text-[#0AA516]" aria-hidden />
+                          Verified
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="line-clamp-2 text-[13px] text-muted-foreground">{p.blurb}</p>
                     <p className="mt-auto flex items-center gap-1.5 pt-2 text-[12.5px] text-[var(--fy-faint)]">
                       <MapPin className="h-3.5 w-3.5" />
                       {p.location} · {p.vendor}
@@ -414,211 +489,18 @@ export function MarketplaceBookingFlow({
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            className="grid gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(320px,0.85fr)]"
+            className="rounded-[24px] border border-[var(--border)] bg-card p-5 shadow-[var(--fy-shadow)] sm:p-8"
           >
-            <div className="rounded-[24px] border border-[var(--border)] bg-card p-5 shadow-[var(--fy-shadow)] sm:p-6">
-              <button
-                type="button"
-                onClick={() => setStep('browse')}
-                className="fy-focus mb-4 inline-flex items-center gap-1.5 text-[13px] font-semibold text-muted-foreground hover:text-foreground"
-              >
-                <ArrowLeft className="h-4 w-4" />
-                Change product
-              </button>
-              <div className="flex flex-col gap-4 sm:flex-row">
-                <div className="h-28 w-full overflow-hidden rounded-[16px] bg-muted sm:h-32 sm:w-40 sm:flex-none">
-                  <CatalogImage
-                    productId={draft.product.id}
-                    src={draft.product.imageSrc}
-                    alt=""
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-                <div className="min-w-0">
-                  <h2 className="text-[22px] font-semibold tracking-[-0.02em]">{draft.product.title}</h2>
-                  <p className="mt-1 text-[14px] text-muted-foreground">{draft.product.blurb}</p>
-                  <p className="mt-2 text-[13px] font-semibold text-[var(--fy-text)]">{rateLabel(draft.product)}</p>
-                  <p className="mt-2 text-[13px] text-muted-foreground">{t('market.chatAfterBook')}</p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setChatProduct(draft.product);
-                      setChatOpen(true);
-                    }}
-                    className="fy-focus mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border-2 border-[#0AA516] bg-[#0AA516]/10 px-4 text-[14px] font-semibold text-[#15492D] sm:w-auto"
-                  >
-                    <MessageCircle className="h-4 w-4 text-[#0AA516]" />
-                    {t('market.chatVendor')}
-                  </button>
-                </div>
-              </div>
-
-              <div className="mt-6 grid gap-4">
-                {draft.product.kind === 'equipment' && draft.product.mobility === 'stationary' ? (
-                  <label className="grid gap-1.5">
-                    <span className="flex items-center gap-1.5 text-[13px] font-semibold">
-                      <Clock className="h-4 w-4 text-[var(--fy-mark)]" />
-                      Hours needed
-                    </span>
-                    <p className="text-[12.5px] text-muted-foreground">
-                      Fixed plant stays on site — billed per operating hour.
-                    </p>
-                    <input
-                      type="number"
-                      min={1}
-                      max={240}
-                      value={draft.hours}
-                      onChange={(e) =>
-                        setDraft({ ...draft, hours: Math.max(1, Number(e.target.value) || 1) })
-                      }
-                      className="fy-focus h-12 rounded-2xl border-0 bg-muted px-4 text-[15px] outline-none"
-                    />
-                    <label className="mt-1 grid gap-1.5">
-                      <span className="text-[13px] font-semibold">Preferred start date</span>
-                      <input
-                        type="date"
-                        value={draft.startDate}
-                        onChange={(e) => setDraft({ ...draft, startDate: e.target.value })}
-                        className="fy-focus h-12 rounded-2xl border-0 bg-muted px-4 text-[15px] outline-none"
-                      />
-                    </label>
-                  </label>
-                ) : null}
-
-                {draft.product.kind === 'equipment' && draft.product.mobility === 'movable' ? (
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <label className="grid gap-1.5">
-                      <span className="flex items-center gap-1.5 text-[13px] font-semibold">
-                        <CalendarDays className="h-4 w-4 text-[var(--fy-mark)]" />
-                        Delivery / start
-                      </span>
-                      <input
-                        type="date"
-                        value={draft.startDate}
-                        onChange={(e) => setDraft({ ...draft, startDate: e.target.value })}
-                        className="fy-focus h-12 rounded-2xl border-0 bg-muted px-4 text-[15px] outline-none"
-                      />
-                    </label>
-                    <label className="grid gap-1.5">
-                      <span className="flex items-center gap-1.5 text-[13px] font-semibold">
-                        <Truck className="h-4 w-4 text-[var(--fy-mark)]" />
-                        Return date
-                      </span>
-                      <input
-                        type="date"
-                        value={draft.endDate}
-                        min={draft.startDate}
-                        onChange={(e) => setDraft({ ...draft, endDate: e.target.value })}
-                        className="fy-focus h-12 rounded-2xl border-0 bg-muted px-4 text-[15px] outline-none"
-                      />
-                    </label>
-                    <p className="sm:col-span-2 text-[12.5px] text-muted-foreground">
-                      Movable machines are charged per day from delivery through return.
-                    </p>
-                    <label className="sm:col-span-2 flex items-center gap-3 rounded-2xl bg-muted px-4 py-3">
-                      <input
-                        type="checkbox"
-                        checked={draft.needDelivery}
-                        onChange={(e) => setDraft({ ...draft, needDelivery: e.target.checked })}
-                        className="h-4 w-4 accent-[var(--fy-700)]"
-                      />
-                      <span className="text-[14px] font-medium">Include site delivery & return haulage</span>
-                    </label>
-                  </div>
-                ) : null}
-
-                {draft.product.kind === 'material' ? (
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <label className="grid gap-1.5">
-                      <span className="flex items-center gap-1.5 text-[13px] font-semibold">
-                        <Package className="h-4 w-4 text-[var(--fy-mark)]" />
-                        Quantity ({draft.product.unit})
-                      </span>
-                      <input
-                        type="number"
-                        min={draft.product.minQty ?? 1}
-                        value={draft.quantity}
-                        onChange={(e) =>
-                          setDraft({
-                            ...draft,
-                            quantity: Math.max(draft.product.minQty ?? 1, Number(e.target.value) || 1),
-                          })
-                        }
-                        className="fy-focus h-12 rounded-2xl border-0 bg-muted px-4 text-[15px] outline-none"
-                      />
-                    </label>
-                    <label className="grid gap-1.5">
-                      <span className="text-[13px] font-semibold">Needed by</span>
-                      <input
-                        type="date"
-                        value={draft.startDate}
-                        onChange={(e) => setDraft({ ...draft, startDate: e.target.value })}
-                        className="fy-focus h-12 rounded-2xl border-0 bg-muted px-4 text-[15px] outline-none"
-                      />
-                    </label>
-                    <label className="sm:col-span-2 flex items-center gap-3 rounded-2xl bg-muted px-4 py-3">
-                      <input
-                        type="checkbox"
-                        checked={draft.needDelivery}
-                        onChange={(e) => setDraft({ ...draft, needDelivery: e.target.checked })}
-                        className="h-4 w-4 accent-[var(--fy-700)]"
-                      />
-                      <span className="text-[14px] font-medium">Deliver to site</span>
-                    </label>
-                  </div>
-                ) : null}
-
-                <label className="grid gap-1.5">
-                  <span className="flex items-center gap-1.5 text-[13px] font-semibold">
-                    <MapPin className="h-4 w-4 text-[var(--fy-mark)]" />
-                    Site / delivery address
-                  </span>
-                  <textarea
-                    rows={2}
-                    value={draft.siteAddress}
-                    onChange={(e) => setDraft({ ...draft, siteAddress: e.target.value })}
-                    className="fy-focus resize-none rounded-2xl border-0 bg-muted px-4 py-3 text-[15px] outline-none"
-                  />
-                </label>
-
-                <label className="grid gap-1.5">
-                  <span className="text-[13px] font-semibold">Notes for vendor (optional)</span>
-                  <input
-                    value={draft.notes}
-                    onChange={(e) => setDraft({ ...draft, notes: e.target.value })}
-                    placeholder="Operator needed, access notes…"
-                    className="fy-focus h-12 rounded-2xl border-0 bg-muted px-4 text-[15px] outline-none"
-                  />
-                </label>
-              </div>
-            </div>
-
-            <aside className="rounded-[24px] border border-[var(--border)] bg-card p-5 shadow-[var(--fy-shadow)] sm:p-6 xl:sticky xl:top-2 xl:self-start">
-              <h3 className="text-[16px] font-semibold">Order summary</h3>
-              <ul className="mt-4 grid gap-3 text-[14px]">
-                <li className="flex justify-between gap-3">
-                  <span className="text-muted-foreground">Vendor</span>
-                  <span className="text-right font-medium">{draft.product.vendor}</span>
-                </li>
-                <li className="flex justify-between gap-3">
-                  <span className="text-muted-foreground">Billing</span>
-                  <span className="text-right font-medium">{pricing?.breakdown}</span>
-                </li>
-                <li className="flex justify-between gap-3 border-t border-border pt-3 text-[18px] font-semibold">
-                  <span>Total</span>
-                  <span className="text-[var(--fy-text)]">{formatNgn(pricing?.amount ?? 0)}</span>
-                </li>
-              </ul>
-              <button
-                type="button"
-                disabled={!draft.siteAddress.trim()}
-                onClick={() => setStep('checkout')}
-                className="fy-primary fy-focus mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full text-[15px] font-semibold disabled:opacity-50"
-              >
-                {t('market.continuePay')}
-                <ArrowRight className="h-4 w-4" />
-              </button>
-            </aside>
+            <MarketplaceBookingDetailsStep
+              draft={draft}
+              setDraft={setDraft}
+              detailStep={detailStep}
+              detailIndex={detailIndex}
+              pricing={pricing}
+              bookLabel={draft.product.kind === 'material' ? t('market.order') : t('market.book')}
+              onBack={backDetail}
+              onNext={advanceDetail}
+            />
           </motion.section>
         ) : null}
 
@@ -640,26 +522,43 @@ export function MarketplaceBookingFlow({
             </button>
 
             <div className="rounded-[24px] border border-[var(--border)] bg-card p-5 shadow-[var(--fy-shadow)] sm:p-7">
-              <div className="flex items-start gap-3">
-                <span className="grid h-11 w-11 place-items-center rounded-full bg-[var(--fy-soft)] text-[var(--fy-700)]">
-                  <CreditCard className="h-5 w-5" />
-                </span>
-                <div>
-                  <h2 className="text-[20px] font-semibold tracking-[-0.02em]">{t('market.escrowCheckout')}</h2>
-                  <p className="mt-1 text-[14px] text-muted-foreground">{t('market.paystackHint')}</p>
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                <div className="flex items-start gap-3">
+                  <span className="grid h-11 w-11 place-items-center rounded-full bg-[var(--fy-soft)] text-[var(--fy-700)]">
+                    <CreditCard className="h-5 w-5" />
+                  </span>
+                  <div>
+                    <h2 className="text-[20px] font-semibold tracking-[-0.02em]">{t('market.escrowCheckout')}</h2>
+                    <p className="mt-1 text-[14px] text-muted-foreground">{t('market.paystackHint')}</p>
+                  </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setChatOpen(true)}
+                  className="fy-focus inline-flex h-11 items-center justify-center gap-2 rounded-full border-2 border-[#0AA516] bg-[#0AA516]/10 px-5 text-[14px] font-semibold text-[#15492D]"
+                >
+                  <MessageCircle className="h-4 w-4 text-[#0AA516]" />
+                  {t('market.chatVendor')}
+                </button>
               </div>
 
-              <label className="mt-5 grid gap-1.5 text-[14px]">
+              <div className="mt-5 grid gap-1.5 text-[14px]">
                 <span className="font-semibold text-foreground">{t('market.paystackEmail')}</span>
-                <input
-                  type="email"
-                  value={checkoutEmail}
-                  onChange={(e) => setCheckoutEmail(e.target.value)}
-                  autoComplete="email"
-                  className="fy-focus h-12 rounded-2xl border border-[var(--border)] bg-card px-4 text-[15px] outline-none focus:border-[#0AA516] focus:ring-2 focus:ring-[#0AA516]/25"
-                />
-              </label>
+                {paystackEmailLocked ? (
+                  <p className="fy-focus flex h-12 items-center rounded-2xl border border-[var(--border)] bg-muted px-4 text-[15px] font-medium">
+                    {checkoutEmail}
+                  </p>
+                ) : (
+                  <input
+                    type="email"
+                    value={checkoutEmail}
+                    onChange={(e) => setCheckoutEmail(e.target.value)}
+                    autoComplete="email"
+                    className="fy-focus h-12 rounded-2xl border border-[var(--border)] bg-card px-4 text-[15px] outline-none focus:border-[#0AA516] focus:ring-2 focus:ring-[#0AA516]/25"
+                  />
+                )}
+                <p className="text-[12px] text-muted-foreground">From your account — update in Settings if needed.</p>
+              </div>
 
               <dl className="mt-6 grid gap-3 rounded-[18px] bg-muted p-4 text-[14px] sm:grid-cols-2">
                 <div>

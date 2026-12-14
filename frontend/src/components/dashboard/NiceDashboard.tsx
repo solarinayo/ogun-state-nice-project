@@ -84,7 +84,6 @@ import {
 } from "@/components/dashboard/MarketplaceBookingFlow";
 import { TrackingView } from "@/components/dashboard/TrackingView";
 import { nextFulfillmentStatus } from "@/lib/fulfillment-status";
-import { CLUSTER_VERTICALS } from "@/lib/cluster-verticals";
 import { useLocale } from "@/contexts/LocaleContext";
 import { LanguageSwitcher } from "@/components/marketplace/LanguageSwitcher";
 import { OfferCarousel } from "@/components/ui/offer-carousel";
@@ -440,6 +439,10 @@ export interface NiceDashboardProps {
   theme?: Theme;
   /** Optional email override for profile display. */
   userEmail?: string;
+  userPhone?: string | null;
+  initialView?: View;
+  initialQuery?: string;
+  initialBookingProductId?: string | null;
   /** Account approval state — pending shows a banner. */
   userStatus?: "pending" | "approved" | "suspended";
   /** Roles drive listing application + admin approval nav. */
@@ -1305,24 +1308,6 @@ function DashboardView({ q, stats, projects, team, today, elapsed, running, meet
       </div>
 
       {/* 2) Products / marketplace picks next */}
-      {!isAdmin ? (
-        <section className="mt-1 rounded-[24px] border border-[var(--border)] bg-card p-4 shadow-[var(--fy-shadow)] sm:p-5">
-          <h2 className="text-[17px] font-semibold tracking-[-0.02em] text-foreground">{t("dash.clusterFocus")}</h2>
-          <div className="mt-3 grid gap-3 md:grid-cols-3">
-            {CLUSTER_VERTICALS.map((v) => (
-              <motion.article
-                key={v.id}
-                layout
-                className="rounded-[18px] border border-[var(--border)] bg-[color-mix(in_srgb,var(--card)_92%,var(--fy-soft))] p-3.5"
-              >
-                <p className="text-[13px] font-semibold text-[var(--fy-text)]">{v.title}</p>
-                <p className="mt-1 text-[12px] leading-snug text-muted-foreground">{v.tagline}</p>
-              </motion.article>
-            ))}
-          </div>
-        </section>
-      ) : null}
-
       {isCustomer ? (
         <section className="mt-1 rounded-[24px] border border-[var(--border)] bg-card p-4 shadow-[var(--fy-shadow)] sm:p-5">
           <div className="flex flex-wrap items-end justify-between gap-3">
@@ -4065,12 +4050,16 @@ function Sidebar({
   workspaceName,
   openCount,
   navGroups,
+  onLogout,
+  signOutLabel,
 }: {
   view: View;
   onGo: (v: View) => void;
   workspaceName: string;
   openCount: number;
   navGroups: { id: string; label: string; items: NavItem[] }[];
+  onLogout?: () => void;
+  signOutLabel: string;
 }) {
   const reduce = useReducedMotion();
   const [scope, run] = useAnimate<HTMLSpanElement>();
@@ -4140,6 +4129,18 @@ function Sidebar({
           </nav>
         ))}
       </div>
+      {onLogout ? (
+        <div className="mt-2 border-t border-[var(--border)] px-3 pt-3">
+          <button
+            type="button"
+            onClick={onLogout}
+            className="fy-focus flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-[14px] font-medium text-[var(--fy-rose)] hover:bg-[var(--fy-soft)]"
+          >
+            <LogOut className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden />
+            {signOutLabel}
+          </button>
+        </div>
+      ) : null}
     </motion.aside>
   );
 }
@@ -4423,6 +4424,10 @@ export default function NiceDashboard({
   userName,
   theme: themeProp = "light",
   userEmail,
+  userPhone,
+  initialView,
+  initialQuery,
+  initialBookingProductId,
   userStatus,
   userRoles,
   onRefreshUser,
@@ -4467,9 +4472,9 @@ export default function NiceDashboard({
   }, [themeProp, accentProp, userName, workspaceName, userEmail, userRoles]);
   const me = profile.name;
   const [today] = useState(noon);
-  const [view, setView] = useState<View>("dashboard");
-  const [query, setQuery] = useState("");
-  const [bookingProductId, setBookingProductId] = useState<string | null>(null);
+  const [view, setView] = useState<View>(initialView ?? "dashboard");
+  const [query, setQuery] = useState(initialQuery ?? "");
+  const [bookingProductId, setBookingProductId] = useState<string | null>(initialBookingProductId ?? null);
   const [trackedBookings, setTrackedBookings] = useState<TrackedBooking[]>(SEED_TRACKED);
   const [tasks, setTasks] = useState<Task[]>(SEED_TASKS);
   // TODO: API B5 — replace sample data with GET /bookings/mine.
@@ -5162,7 +5167,15 @@ export default function NiceDashboard({
           ) : null}
         </AnimatePresence>
         <div className="mx-auto flex min-h-[100dvh] w-full max-w-lg flex-col gap-2 p-2 sm:max-w-xl sm:gap-2.5 sm:p-3 lg:max-w-none lg:flex-row lg:gap-4 lg:p-5 xl:gap-5 xl:px-6 lg:h-[100dvh] lg:min-h-0 lg:overflow-hidden">
-          <Sidebar view={view} onGo={go} workspaceName={workspaceName} openCount={openCount} navGroups={navGroups} />
+          <Sidebar
+            view={view}
+            onGo={go}
+            workspaceName={workspaceName}
+            openCount={openCount}
+            navGroups={navGroups}
+            onLogout={onLogout}
+            signOutLabel={t("shell.signOut")}
+          />
           <div className="flex min-w-0 flex-1 flex-col gap-2 sm:gap-2.5 lg:min-h-0">
             <motion.header
               initial={{ opacity: 0, y: -14 }}
@@ -5266,19 +5279,6 @@ export default function NiceDashboard({
                       <span className="max-w-[140px] truncate text-[11px] text-muted-foreground">{profile.email}</span>
                     </span>
                   </button>
-                  {onLogout ? (
-                    <motion.button
-                      type="button"
-                      whileHover={{ y: -1 }}
-                      whileTap={{ scale: 0.98 }}
-                      onClick={onLogout}
-                      className="fy-focus inline-flex h-11 flex-none items-center gap-2 rounded-full bg-card px-3 text-[13px] font-semibold text-foreground shadow-[inset_0_0_0_1px_var(--border)] transition-colors hover:bg-[var(--fy-soft)] sm:h-12 sm:px-4 sm:text-[14px]"
-                    >
-                      <LogOut className="h-[17px] w-[17px] shrink-0 text-[var(--fy-mark)]" strokeWidth={2} aria-hidden="true" />
-                      <span className="hidden sm:inline">{t("shell.signOut")}</span>
-                      <span className="sr-only sm:hidden">{t("shell.signOut")}</span>
-                    </motion.button>
-                  ) : null}
                 </div>
               </div>
             </motion.header>
@@ -5325,6 +5325,7 @@ export default function NiceDashboard({
                       mode="equipment"
                       userName={userName}
                       userEmail={userEmail}
+                      userPhone={userPhone}
                       initialProductId={bookingProductId}
                       onToast={say}
                       onConsumedInitial={() => setBookingProductId(null)}
@@ -5339,6 +5340,7 @@ export default function NiceDashboard({
                       mode="material"
                       userName={userName}
                       userEmail={userEmail}
+                      userPhone={userPhone}
                       initialProductId={bookingProductId}
                       onToast={say}
                       onConsumedInitial={() => setBookingProductId(null)}
@@ -5405,6 +5407,7 @@ export default function NiceDashboard({
                         compactHeader
                         initialKind={sellKind}
                         editListing={editingListing}
+                        vendorVerified={userStatus === "approved"}
                         onToast={say}
                         onSaved={persistListingFromStudio}
                       />
@@ -5470,7 +5473,13 @@ export default function NiceDashboard({
           </div>
         </div>
 
-        <MobileDockNav view={view} onGo={go} openCount={openCount} navGroups={navGroups} />
+        <MobileDockNav
+          view={view}
+          onGo={go}
+          openCount={openCount}
+          navGroups={navGroups}
+          onLogout={onLogout}
+        />
 
         <AnimatePresence>
           {dialog && dialog !== "equipment" && dialog !== "material" ? (

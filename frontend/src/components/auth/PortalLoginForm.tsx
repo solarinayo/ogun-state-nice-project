@@ -1,9 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, LogIn } from 'lucide-react';
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { PortalAuthLayout } from '@/components/auth/PortalAuthLayout';
 import { getAuthErrorMessage, useAuth } from '@/contexts/AuthContext';
 import type { LoginPersonaConfig } from '@/lib/login-personas';
@@ -37,7 +37,7 @@ const PERSONA_SIDE: Record<string, { kicker: string; title: string; support: str
 
 const showDemoHints = process.env.NODE_ENV === 'development';
 
-export function PortalLoginScreen({
+function PortalLoginScreenInner({
   persona,
   showHub = false,
 }: {
@@ -45,6 +45,10 @@ export function PortalLoginScreen({
   showHub?: boolean;
 }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const nextPath = searchParams.get('next');
+  const safeNext =
+    nextPath && nextPath.startsWith('/') && !nextPath.startsWith('//') ? nextPath : '/dashboard';
   const { login } = useAuth();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -65,7 +69,7 @@ export function PortalLoginScreen({
     setSubmitting(true);
     try {
       await login(email, password, { redirect: false });
-      router.replace('/dashboard');
+      router.replace(safeNext);
     } catch (err) {
       setError(getAuthErrorMessage(err));
       setSubmitting(false);
@@ -157,5 +161,13 @@ export function PortalLoginScreen({
         <Link href="/register">{t('auth.register')}</Link>
       </p>
     </PortalAuthLayout>
+  );
+}
+
+export function PortalLoginScreen(props: { persona?: LoginPersonaConfig; showHub?: boolean }) {
+  return (
+    <Suspense fallback={null}>
+      <PortalLoginScreenInner {...props} />
+    </Suspense>
   );
 }

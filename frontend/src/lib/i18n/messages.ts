@@ -136,7 +136,7 @@ const en: Dict = {
   'market.book': 'Book',
   'market.order': 'Order',
   'market.chatVendor': 'Chat vendor',
-  'market.chatAfterBook': 'Ask the vendor anything before you pay.',
+  'market.chatAfterBook': 'Tap Chat vendor when you are ready — optional before Paystack.',
   'market.continuePay': 'Continue to pay',
   'market.paySecure': 'Pay securely',
   'market.paystackEmail': 'Email for Paystack receipt',

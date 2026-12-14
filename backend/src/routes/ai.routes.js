@@ -11,4 +11,10 @@ router.post(
   asyncHandler(ctrl.vendorReply),
 );
 
+router.post(
+  '/landing-help',
+  validate(ctrl.landingHelpSchema),
+  asyncHandler(ctrl.landingHelp),
+);
+
 module.exports = router;

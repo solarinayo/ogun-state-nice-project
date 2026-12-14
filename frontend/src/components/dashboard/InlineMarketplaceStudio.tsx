@@ -4,7 +4,7 @@ import Image from 'next/image';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { ImagePlus, Loader2, Package, Truck, Upload, X } from 'lucide-react';
 import { APP_DISPLAY_NAME, OGUN_COLORS } from '@/lib/brand';
-import { DEMO_LISTING_IMAGES, demoImagesFor, type ListingKind } from '@/lib/demo-assets';
+import type { ListingKind } from '@/lib/demo-assets';
 
 export type StudioListingRef = {
   id: string;
@@ -29,6 +29,9 @@ export type ListingDraft = {
   description: string;
   price: string;
   unit: string;
+  /** Movable equipment — refundable caution held in escrow */
+  cautionFee: string;
+  mobility: 'movable' | 'stationary';
   images: ListingImage[];
 };
 
@@ -45,6 +48,8 @@ function draftFromListing(listing: StudioListingRef): ListingDraft {
     description: listing.description ?? '',
     price: String(kind === 'equipment' ? (listing.pricePerDay ?? '') : (listing.price ?? '')),
     unit: listing.unit ?? (kind === 'material' ? 'tonne' : 'day'),
+    cautionFee: '',
+    mobility: 'movable',
     images: [],
   };
 }
@@ -58,6 +63,8 @@ function emptyDraft(kind: ListingKind): ListingDraft {
     description: '',
     price: '',
     unit: kind === 'material' ? 'tonne' : 'day',
+    cautionFee: '',
+    mobility: 'movable',
     images: [],
   };
 }
@@ -73,12 +80,15 @@ export function InlineMarketplaceStudio({
   initialKind = 'equipment',
   editListing = null,
   compactHeader = false,
+  vendorVerified = false,
   onSaved,
 }: {
   onToast: (msg: string) => void;
   initialKind?: ListingKind;
   editListing?: StudioListingRef | null;
   compactHeader?: boolean;
+  /** Only admin-verified vendors can publish listings. */
+  vendorVerified?: boolean;
   onSaved?: (draft: ListingDraft, editId: string | null) => void;
 }) {
   const [kind, setKind] = useState<ListingKind>(() => editListing?.type === 'Material' ? 'material' : initialKind);
@@ -90,7 +100,6 @@ export function InlineMarketplaceStudio({
   const fileRef = useRef<HTMLInputElement>(null);
 
   const categories = kind === 'equipment' ? EQUIPMENT_CATEGORIES : MATERIAL_CATEGORIES;
-  const demoPool = useMemo(() => demoImagesFor(kind), [kind]);
 
   const switchKind = (next: ListingKind) => {
     if (editListing) return;
@@ -141,7 +150,13 @@ export function InlineMarketplaceStudio({
     if (!draft.title.trim()) e.title = 'Title is required';
     if (!draft.location.trim()) e.location = 'Location is required';
     if (!draft.price.trim() || Number.isNaN(Number(draft.price))) e.price = 'Enter a valid price';
-    if (draft.images.length === 0) e.images = 'Add at least one photo (upload or demo)';
+    if (draft.images.length === 0) e.images = 'Upload at least one real photo';
+    if (draft.images.some((img) => img.fromDemo)) e.images = 'Use photos you took — demo art is not allowed';
+    if (kind === 'equipment' && draft.mobility === 'movable' && draft.cautionFee.trim()) {
+      if (Number.isNaN(Number(draft.cautionFee)) || Number(draft.cautionFee) < 0) {
+        e.cautionFee = 'Enter a valid caution amount (or leave empty)';
+      }
+    }
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -164,6 +179,19 @@ export function InlineMarketplaceStudio({
 
   const priceLabel = kind === 'equipment' ? 'Price per day (NGN)' : 'Price per unit (NGN)';
 
+  if (!vendorVerified) {
+    return (
+      <div className="mx-auto max-w-lg rounded-[24px] border border-[var(--border)] bg-card p-8 text-center shadow-sm">
+        <p className="text-xs font-semibold uppercase tracking-wider text-[#0AA516]">Listing locked</p>
+        <h2 className="mt-2 text-[22px] font-bold tracking-[-0.03em]">Get verified first</h2>
+        <p className="mt-2 text-[14px] text-muted-foreground">
+          Only admin-verified vendors can post listings with real photos. Finish your application under Listings, then
+          wait for approval.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto w-full max-w-6xl px-0 pb-8 sm:px-1">
       {compactHeader ? null : (
@@ -173,8 +201,7 @@ export function InlineMarketplaceStudio({
             List equipment or materials
           </h1>
           <p className="mt-2 max-w-2xl text-[15px] text-muted-foreground">
-            One inline form for {APP_DISPLAY_NAME}. Upload your own photos or pick demo images while we finish Cloudinary
-            wiring.
+            Upload real photos of your equipment or materials. Listings go live after moderation.
           </p>
         </header>
       )}
@@ -253,7 +280,34 @@ export function InlineMarketplaceStudio({
                 Unit
                 <input className={fieldClass()} value={draft.unit} onChange={(ev) => patch({ unit: ev.target.value })} placeholder="tonne, bag, trip…" />
               </label>
-            ) : null}
+            ) : (
+              <>
+                <label className="block text-sm font-medium text-foreground">
+                  Plant type
+                  <select
+                    className={fieldClass()}
+                    value={draft.mobility}
+                    onChange={(ev) => patch({ mobility: ev.target.value as 'movable' | 'stationary' })}
+                  >
+                    <option value="movable">Movable — daily hire</option>
+                    <option value="stationary">Stationary — hourly</option>
+                  </select>
+                </label>
+                {draft.mobility === 'movable' ? (
+                  <label className="block text-sm font-medium text-foreground">
+                    Caution fee (NGN, refundable)
+                    <input
+                      inputMode="decimal"
+                      className={fieldClass(!!errors.cautionFee)}
+                      value={draft.cautionFee}
+                      onChange={(ev) => patch({ cautionFee: ev.target.value })}
+                      placeholder="e.g. 100000"
+                    />
+                    {errors.cautionFee ? <span className="mt-1 text-xs text-red-600">{errors.cautionFee}</span> : null}
+                  </label>
+                ) : null}
+              </>
+            )}
             <label className="sm:col-span-2 block text-sm font-medium text-foreground">
               Description
               <textarea
@@ -271,7 +325,7 @@ export function InlineMarketplaceStudio({
               <ImagePlus className="h-4 w-4 text-[#0AA516]" aria-hidden />
               Photos
             </h2>
-            <p className="mt-1 text-xs text-muted-foreground">Upload from device or tap a demo image below.</p>
+            <p className="mt-1 text-xs text-muted-foreground">Your own JPEG/PNG — no illustrations.</p>
             {errors.images ? <p className="mt-2 text-xs font-medium text-red-600">{errors.images}</p> : null}
 
             <input
@@ -290,26 +344,6 @@ export function InlineMarketplaceStudio({
               <Upload className="h-5 w-5 text-[#0AA516]" aria-hidden />
               Upload images
             </button>
-
-            <div className="mt-4">
-              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Demo gallery</p>
-              <ul className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {demoPool.map((d) => (
-                  <li key={d.id}>
-                    <button
-                      type="button"
-                      onClick={() => addDemoImage(d.src, d.label)}
-                      className="group relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-[var(--border)] bg-muted"
-                    >
-                      <Image src={d.src} alt="" fill className="object-cover transition group-hover:scale-[1.02]" sizes="120px" />
-                      <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#15492D]/80 to-transparent px-2 py-1.5 text-left text-[10px] font-semibold text-white">
-                        {d.label}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
 
             {draft.images.length > 0 ? (
               <ul className="mt-4 flex flex-wrap gap-2">
@@ -369,7 +403,11 @@ export function InlineMarketplaceStudio({
               </p>
             </div>
           </div>
-          <p className="mt-3 text-center text-[11px] text-muted-foreground">Preview only · {DEMO_LISTING_IMAGES.length} demo assets in /public/demo</p>
+          {draft.mobility === 'movable' && draft.cautionFee ? (
+            <p className="mt-3 text-center text-[11px] text-muted-foreground">
+              Caution {Number(draft.cautionFee).toLocaleString()} NGN — refunded when machine returns safely.
+            </p>
+          ) : null}
         </aside>
       </div>
     </div>
