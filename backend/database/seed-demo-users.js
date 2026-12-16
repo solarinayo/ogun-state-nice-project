@@ -10,7 +10,7 @@ const USERS = [
   {
     email: (process.env.DEMO_ADMIN_EMAIL || 'admin@nice.demo').toLowerCase(),
     password: process.env.DEMO_ADMIN_PASSWORD || 'NiceAdmin1!',
-    full_name: process.env.DEMO_ADMIN_NAME || 'OGUN NICE Admin',
+    full_name: process.env.DEMO_ADMIN_NAME || 'Sourceam Admin',
     roles: ['admin'],
   },
   {

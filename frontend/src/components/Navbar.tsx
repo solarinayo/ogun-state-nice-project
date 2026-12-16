@@ -16,7 +16,7 @@ export default function Navbar() {
           >
             O
           </span>
-          <span className="tracking-tight">OGUN NICE</span>
+          <span className="tracking-tight">Sourceam</span>
         </Link>
 
         <nav className="hidden items-center gap-6 text-sm font-medium text-slate-600 md:flex">

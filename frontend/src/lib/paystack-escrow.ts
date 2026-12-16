@@ -1,5 +1,5 @@
 /**
- * Paystack + OGUN NICE escrow (client helpers).
+ * Paystack + Sourceam escrow (client helpers).
  * Prefers server initialize + Paystack inline iframe (popup, not redirect).
  */
 
@@ -31,7 +31,7 @@ export function formatNgn(amount: number) {
   );
 }
 
-export function newEscrowReference(prefix = 'NICE-ESC') {
+export function newEscrowReference(prefix = 'SOURCEAM') {
   return `${prefix}-${Date.now().toString(36).toUpperCase()}`;
 }
 
@@ -117,7 +117,7 @@ function openPaystackPopup(
   });
 }
 
-/** Open Paystack inline popup; funds marked as held in OGUN NICE escrow after success. */
+/** Open Paystack inline popup; funds marked as held in Sourceam escrow after success. */
 export async function openPaystackEscrow(input: EscrowCheckoutInput): Promise<EscrowReceipt> {
   const normalized: EscrowCheckoutInput = {
     ...input,

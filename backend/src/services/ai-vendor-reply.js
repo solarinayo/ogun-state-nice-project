@@ -36,7 +36,7 @@ async function openRouterChat(messages, system) {
       Authorization: `Bearer ${key}`,
       'Content-Type': 'application/json',
       'HTTP-Referer': 'https://ogun-nice.local',
-      'X-Title': 'OGUN NICE',
+      'X-Title': 'Sourceam',
     },
     body: JSON.stringify({
       model,
@@ -89,7 +89,7 @@ async function generateVendorReply(input) {
           ? 'Igbo (with brief English for money/terms)'
           : 'clear Nigerian English';
 
-  const system = `You are ${product.vendor}, a verified vendor on OGUN NICE marketplace in Ogun State, Nigeria.
+  const system = `You are ${product.vendor}, a verified vendor on Sourceam marketplace in Ogun State, Nigeria.
 Product: ${product.title}. Kind: ${product.kind}. Location: ${product.location}. Rate hint: ${product.rate_hint}.
 Reply in ${langNote}. Audience is adults 25+ — use plain words, short sentences, no slang overload.
 Be helpful about price, delivery, availability, deposits. Stay factual; if unsure, invite them to confirm dates on booking.
@@ -119,7 +119,7 @@ async function generateLandingReply(input) {
           ? 'Igbo with brief English for money/terms'
           : 'clear Nigerian English';
 
-  const system = `You are NICE Guide for OGUN NICE — Ogun State marketplace for verified equipment hire and raw materials.
+  const system = `You are Sourceam Guide for Sourceam — Ogun State marketplace for verified equipment hire and raw materials.
 Explain: browse listings, book with escrow (Paystack), chat vendors before pay, track delivery/hire in dashboard, vendor verification.
 Reply in ${langNote}. Short (max 4 sentences). Do not say you are AI.`;
 

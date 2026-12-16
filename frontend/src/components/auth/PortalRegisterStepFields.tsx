@@ -283,7 +283,7 @@ export function RenterSafetyFields({
       </div>
       <PortalCheck id="renter_safety" checked={r.safety_ack} onChange={(safety_ack) => patch({ safety_ack })}>
         I will follow owner instructions, keep exclusion zones marked, and not operate equipment I am not certified to
-        use. OGUN NICE may suspend accounts for unsafe site behaviour.
+        use. Sourceam may suspend accounts for unsafe site behaviour.
       </PortalCheck>
     </>
   );

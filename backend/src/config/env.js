@@ -18,7 +18,9 @@ const env = {
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   corsOrigin:
     process.env.CORS_ORIGIN ||
-    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000'),
+    (process.env.VERCEL_URL
+      ? `http://localhost:3000,https://${process.env.VERCEL_URL}${process.env.VERCEL_BRANCH_URL ? `,https://${process.env.VERCEL_BRANCH_URL}` : ''}`
+      : 'http://localhost:3000'),
   googleClientId: process.env.GOOGLE_CLIENT_ID || process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || '',
 };
 

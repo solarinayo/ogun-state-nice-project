@@ -20,7 +20,7 @@ const WARM: CouponStop[] = [
 
 /** Marketplace promo tickets for escrow checkout (demo — not billing yet). */
 export const OGUN_ESCROW_COUPONS: CouponDustCoupon[] = [
-  { code: 'NICE10', percent: 10, tint: OGUN },
+  { code: 'SOURCEAM10', percent: 10, tint: OGUN },
   { code: 'CLUSTER5', percent: 5, tint: FOREST },
   { code: 'WARM15', percent: 15, tint: WARM },
 ];

@@ -12,7 +12,7 @@ export const MARKETPLACE_OFFERS: Offer[] = [
     description: '3-day hire with operator option · Abeokuta & environs.',
     brandLogoSrc: '/demo/equipment-excavator.svg',
     brandName: 'Verified owner',
-    promoCode: 'NICE-HIRE',
+    promoCode: 'SOURCEAM',
     href: '#checkout',
   },
   {

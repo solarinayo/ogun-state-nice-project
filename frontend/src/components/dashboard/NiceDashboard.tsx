@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * OGUN NICE marketplace dashboard · full Fernly board (7 pages).
+ * Sourceam marketplace dashboard · full Fernly board (7 pages).
  * Overview, Bookings kanban, Calendar, Analytics, Vendors, Profile, Help.
  */
 import {
@@ -97,6 +97,7 @@ import {
 import type { ListingKind } from "@/lib/demo-assets";
 import { ListingApplicationView } from "@/components/dashboard/ListingApplicationView";
 import { MobileDockNav } from "@/components/dashboard/MobileDockNav";
+import { MarketplaceUberSearch } from "@/components/dashboard/MarketplaceUberSearch";
 import { adminCounts, isListingVendor } from "@/services/application";
 import type { RoleName } from "@/types";
 
@@ -444,6 +445,8 @@ export interface NiceDashboardProps {
   userPhone?: string | null;
   initialView?: View;
   initialQuery?: string;
+  /** Deep link: Ogun city / LGA for marketplace browse. */
+  initialSearchLocation?: string;
   initialBookingProductId?: string | null;
   /** Account approval state · pending shows a banner. */
   userStatus?: "pending" | "approved" | "suspended";
@@ -511,7 +514,7 @@ const EVENTS: CalEvent[] = [
   { d: 1, from: "16:00", to: "16:30", title: "Booking cutoff · cement quote", kind: "deadline", who: ["v2"] },
   { d: 2, from: "10:00", to: "11:30", title: "Site visit · Sagamu park", kind: "team", who: ["me", "v3", "v4", "v7"] },
   { d: 3, from: "13:00", to: "14:00", title: "Logistics routing review", kind: "review", who: ["v4", "me"] },
-  { d: 5, from: "12:00", to: "13:00", title: "NICE marketplace onboarding", kind: "social", who: ["v1", "v8", "v6"] },
+  { d: 5, from: "12:00", to: "13:00", title: "Sourceam marketplace onboarding", kind: "social", who: ["v1", "v8", "v6"] },
   { d: 6, from: "09:30", to: "10:30", title: "Safety briefing · crane hire", kind: "review", who: ["v3", "v1"] },
   { d: 8, from: "15:00", to: "16:00", title: "Delivery window · rebar batch", kind: "deadline", who: ["v5", "v7"] },
   { d: 9, from: "10:00", to: "11:00", title: "Cluster exchange sync", kind: "meeting", who: ["me"] },
@@ -524,7 +527,7 @@ const EVENTS: CalEvent[] = [
 ];
 
 const NOTICES: Notice[] = [
-  { id: "n1", who: "v2", verb: "published", what: "New equipment listing", tail: "on the NICE marketplace", ago: "5m", unread: true, view: "dashboard" },
+  { id: "n1", who: "v2", verb: "published", what: "New equipment listing", tail: "on the Sourceam marketplace", ago: "5m", unread: true, view: "dashboard" },
   { id: "n2", who: "v4", verb: "submitted", what: "Material quote request", tail: "for review", ago: "32m", unread: true, view: "dashboard" },
   { id: "n3", who: "v1", verb: "updated", what: "Vendor application", tail: "status", ago: "1h", unread: true, view: "dashboard" },
 ];
@@ -681,7 +684,7 @@ function moveTask(list: Task[], id: string, status: Status, before: string | nul
 
 const STYLE = `
 .fy-root{
-  /* OGUN NICE green #0AA516 · marketplace cluster accent */
+  /* Sourceam green #0AA516 · marketplace cluster accent */
   --fy-950:color-mix(in srgb,var(--fy-a) 78%,#000);--fy-800:color-mix(in srgb,var(--fy-a) 90%,#000);
   --fy-700:var(--fy-a);--fy-600:color-mix(in oklab,var(--fy-a) 82%,#fff);
   --fy-400:color-mix(in oklab,var(--fy-a) 55%,#fff);--fy-100:color-mix(in srgb,#F8BB86 20%,#fff);
@@ -3331,7 +3334,7 @@ const SET_TABS: { id: SetTab; label: string; icon: LucideIcon }[] = [
 
 /** The template's four accents (its --g-700 shades). */
 const ACCENTS: { id: string; label: string; hex: string }[] = [
-  { id: "#0AA516", label: "NICE Green", hex: "#0AA516" },
+  { id: "#0AA516", label: "Sourceam Green", hex: "#0AA516" },
   { id: "#15492D", label: "Deep Green", hex: "#15492D" },
   { id: "#F8BB86", label: "Warm Peach", hex: "#F8BB86" },
 ];
@@ -3343,7 +3346,7 @@ const SWITCHES: { t: string; d: string }[] = [
   { t: "Quote & approvals", d: "Quote responses and hire confirmations that need your action." },
   { t: "Delivery reminders", d: "Ten minutes before site visits or equipment handovers." },
   { t: "Weekly digest", d: "A Monday summary of bookings, quotes, and cluster activity." },
-  { t: "NICE updates", d: "Marketplace and cluster features, at most once a month." },
+  { t: "Sourceam updates", d: "Marketplace and cluster features, at most once a month." },
 ];
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -4538,13 +4541,14 @@ function formatAccountStatus(status?: "pending" | "approved" | "suspended") {
 
 export default function NiceDashboard({
   accent: accentProp = "#0AA516",
-  workspaceName = "NICE",
+  workspaceName = "Sourceam",
   userName,
   theme: themeProp = "light",
   userEmail,
   userPhone,
   initialView,
   initialQuery,
+  initialSearchLocation,
   initialBookingProductId,
   userStatus,
   userRoles,
@@ -4562,7 +4566,7 @@ export default function NiceDashboard({
     email: userEmail ?? "",
     role: formatUserRoles(userRoles),
     tz: TZS[0],
-    bio: "NICE cluster member · Ogun State.",
+    bio: "Sourceam cluster member · Ogun State.",
     avatarUrl: readStoredAvatar(userEmail),
   }));
 
@@ -4594,6 +4598,7 @@ export default function NiceDashboard({
   const [today] = useState(noon);
   const [view, setView] = useState<View>(initialView ?? "dashboard");
   const [query, setQuery] = useState(initialQuery ?? "");
+  const [searchLocation, setSearchLocation] = useState(initialSearchLocation ?? "");
   const [bookingProductId, setBookingProductId] = useState<string | null>(initialBookingProductId ?? null);
   const [trackedBookings, setTrackedBookings] = useState<TrackedBooking[]>(SEED_TRACKED);
   const [tasks, setTasks] = useState<Task[]>(SEED_TASKS);
@@ -4646,6 +4651,7 @@ export default function NiceDashboard({
 
   const people = useMemo(() => PEOPLE.map((p) => (p.id === ME ? { ...p, name: me } : p)), [me]);
   const q = query.trim().toLowerCase();
+  const marketplaceUberSearch = view === "tasks" || view === "marketplace";
   const dark = theme === "dark";
   useEffect(() => {
     const bg = dark ? "#0a0e0b" : "#ffffff";
@@ -5330,29 +5336,39 @@ export default function NiceDashboard({
                   </span>
                 </button>
 
-                <form
-                  role="search"
-                  className="relative min-w-0 w-full flex-1 lg:max-w-none"
-                  onSubmit={(e) => e.preventDefault()}
-                >
-                  <label htmlFor="fy-search" className="sr-only">
-                    {t("shell.searchPlaceholder")}
-                  </label>
-                  <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[var(--fy-faint)]" aria-hidden="true" />
-                  <input
-                    ref={searchRef}
-                    id="fy-search"
-                    type="search"
-                    autoComplete="off"
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Escape") setQuery("");
-                    }}
-                    placeholder={t("shell.searchPlaceholder")}
-                    className="h-11 w-full rounded-full border-0 bg-card pl-11 pr-4 text-[15px] text-foreground outline-none placeholder:text-[var(--fy-faint)] focus-visible:shadow-[0_0_0_3px_var(--muted),0_0_0_5px_var(--fy-600)] sm:h-12 sm:pl-12 [&::-webkit-search-cancel-button]:hidden"
+                {marketplaceUberSearch ? (
+                  <MarketplaceUberSearch
+                    location={searchLocation}
+                    query={query}
+                    onLocationChange={setSearchLocation}
+                    onQueryChange={setQuery}
+                    className="focus-within:shadow-[0_0_0_3px_var(--muted),0_0_0_5px_var(--fy-600)]"
                   />
-                </form>
+                ) : (
+                  <form
+                    role="search"
+                    className="relative min-w-0 w-full flex-1 lg:max-w-none"
+                    onSubmit={(e) => e.preventDefault()}
+                  >
+                    <label htmlFor="fy-search" className="sr-only">
+                      {t("shell.searchPlaceholder")}
+                    </label>
+                    <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[var(--fy-faint)]" aria-hidden="true" />
+                    <input
+                      ref={searchRef}
+                      id="fy-search"
+                      type="search"
+                      autoComplete="off"
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Escape") setQuery("");
+                      }}
+                      placeholder={t("shell.searchPlaceholder")}
+                      className="h-11 w-full rounded-full border-0 bg-card pl-11 pr-4 text-[15px] text-foreground outline-none placeholder:text-[var(--fy-faint)] focus-visible:shadow-[0_0_0_3px_var(--muted),0_0_0_5px_var(--fy-600)] sm:h-12 sm:pl-12 [&::-webkit-search-cancel-button]:hidden"
+                    />
+                  </form>
+                )}
 
                 <div className="flex w-full items-center justify-end gap-1.5 sm:ml-auto sm:w-auto sm:gap-2">
                   <LanguageSwitcher className="hidden max-w-[min(100%,420px)] flex-wrap justify-end xl:flex" />
@@ -5458,6 +5474,7 @@ export default function NiceDashboard({
                   ) : view === "tasks" ? (
                     <MarketplaceBookingFlow
                       q={q}
+                      searchLocation={searchLocation}
                       mode="equipment"
                       userName={userName}
                       userEmail={userEmail}
@@ -5473,6 +5490,7 @@ export default function NiceDashboard({
                   ) : view === "marketplace" ? (
                     <MarketplaceBookingFlow
                       q={q}
+                      searchLocation={searchLocation}
                       mode="material"
                       userName={userName}
                       userEmail={userEmail}

@@ -71,7 +71,7 @@ export function EscrowPaystackCheckout({
           vendorName: demo.vendor,
         });
         setReceipt(result);
-        onToast('Payment secured in OGUN NICE escrow');
+        onToast('Payment secured in Sourceam escrow');
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Payment failed';
         if (msg !== 'Payment window closed') onToast(msg);

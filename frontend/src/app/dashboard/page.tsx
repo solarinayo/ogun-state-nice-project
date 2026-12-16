@@ -25,6 +25,7 @@ function DashboardInner() {
       userRoles={user.roles}
       initialView={deep.view ?? undefined}
       initialQuery={deep.q || undefined}
+      initialSearchLocation={deep.loc || undefined}
       initialBookingProductId={deep.product}
       onRefreshUser={refreshUser}
       onLogout={logout}

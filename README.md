@@ -1,4 +1,4 @@
-# OGUN NICE — Nigeria Innovation Cluster Exchange (Ogun State)
+# Sourceam — Nigeria Innovation Cluster Exchange (Ogun State)
 
 One platform, two marketplaces on a single login: **industrial & manufacturing equipment hire** and **raw materials**.
 
@@ -83,7 +83,7 @@ One Vercel project uses **Services** (see root [`vercel.json`](vercel.json)): **
 3. Add **Environment variables** on the Vercel project from the `VERCEL` block in [`.env.example`](.env.example). Minimum:
    - `DATABASE_URL` (Neon **pooled** URL)
    - `JWT_SECRET`
-   - `CORS_ORIGIN` = your production URL(s), comma-separated (e.g. `https://ogun-state-nice-project-one.vercel.app`)
+   - `CORS_ORIGIN` = your production URL(s), comma-separated (e.g. `https://ogun-state-nice-project-one.vercel.app` — see **Domains** in the Vercel project for the real alias)
    - `NEXT_PUBLIC_API_URL` = `/api`
 4. Run `npm run db:schema` and `npm run db:seed-demo` once against that database (demo logins need `customer@nice.demo` / `NiceCustomer1!`).
 5. Deploy. Smoke test: `https://<your-app>.vercel.app/api/health` should return JSON in under a few seconds.
@@ -91,6 +91,13 @@ One Vercel project uses **Services** (see root [`vercel.json`](vercel.json)): **
 **Google OAuth:** add your Vercel URL to authorized JavaScript origins in Google Cloud Console.
 
 Local development is unchanged: `npm run dev:api` + `npm run dev` with `NEXT_PUBLIC_API_URL=http://localhost:4000/api`. For an all-in-one local stack that mirrors production routing, use `vercel dev` from the repo root (Vercel CLI 47+).
+
+**Login stuck on “Signing in…” on Vercel**
+
+1. **Deployment Protection** — If the project uses *Vercel Authentication*, visitors must sign in with a Vercel account that can access the team project before `/api/*` works (same browser session). For public demos, use **Deployment Protection → None** or **Password Protection** and share the password, or test on an unprotected production domain.
+2. **Environment variables** — In Vercel → Settings → Environment Variables (Production **and** Preview): `DATABASE_URL`, `JWT_SECRET`, and `NEXT_PUBLIC_API_URL` = `/api` (relative path, not `http://localhost:4000/api`).
+3. **Demo users** — Run `npm run db:seed-demo` once against the same Neon database Vercel uses.
+4. After deploy, open `https://<your-deployment>/api/health` while logged in; you should get `{"status":"ok",...}` in a few seconds, not a long hang.
 
 ## What already works
 

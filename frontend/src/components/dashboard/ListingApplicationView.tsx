@@ -119,7 +119,7 @@ export function ListingApplicationView({
 
   if (!app?.profile) {
     return (
-      <ViewHead title="List on OGUN NICE" sub="Register as an equipment owner or material supplier to start a listing application." />
+      <ViewHead title="List on Sourceam" sub="Register as an equipment owner or material supplier to start a listing application." />
     );
   }
 

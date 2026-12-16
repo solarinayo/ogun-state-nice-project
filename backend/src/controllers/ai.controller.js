@@ -76,7 +76,7 @@ const landingHelpSchema = z.object({
 });
 
 const LANDING_FALLBACK =
-  'OGUN NICE connects you to verified equipment owners and material suppliers in Ogun State. Sign in, pick a listing, complete the booking steps, chat the vendor on the payment screen, then pay with Paystack escrow.';
+  'Sourceam connects you to verified equipment owners and material suppliers in Ogun State. Sign in, pick a listing, complete the booking steps, chat the vendor on the payment screen, then pay with Paystack escrow.';
 
 async function landingHelp(req, res) {
   const body = landingHelpSchema.parse(req.body);

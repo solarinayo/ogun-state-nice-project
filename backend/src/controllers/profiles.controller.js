@@ -33,7 +33,7 @@ function buildChecklist(user, profile) {
       id: 'account',
       label: 'Account created',
       done: true,
-      hint: 'Your OGUN NICE login is active.',
+      hint: 'Your Sourceam login is active.',
     },
     {
       id: 'roles',

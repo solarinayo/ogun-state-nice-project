@@ -93,7 +93,7 @@ export function PortalMarketCards({
 
   return (
     <>
-      <p className="portal-multi-hint">What do you need on OGUN NICE? (pick one or both)</p>
+      <p className="portal-multi-hint">What do you need on Sourceam? (pick one or both)</p>
       <div className="portal-multi-grid" role="group" aria-label="Equipment or materials">
         {MARKETS.map((opt) => {
           const on = value.includes(opt.id);
@@ -139,7 +139,7 @@ export function PortalRoleModeCards({
 }) {
   return (
     <>
-      <p className="portal-multi-hint">How will you use OGUN NICE? (choose one or more)</p>
+      <p className="portal-multi-hint">How will you use Sourceam? (choose one or more)</p>
       {markets.includes('equipment') ? (
         <div className="portal-role-section">
           <p className="portal-role-section-label">Equipment</p>

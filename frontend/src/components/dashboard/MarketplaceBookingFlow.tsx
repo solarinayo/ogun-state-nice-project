@@ -20,6 +20,8 @@ import { CautionFeeNotice } from '@/components/marketplace/CautionFeeNotice';
 import { CatalogImage } from '@/components/marketplace/CatalogImage';
 import { isValidCheckoutEmail, resolveCheckoutEmail } from '@/lib/checkout-email';
 import { useLocale } from '@/contexts/LocaleContext';
+import { catalogLocationMatches } from '@/lib/ogun-locations';
+import { calcMarketplaceAmount } from '@/lib/marketplace-pricing';
 
 export type BookingFlowStep = 'browse' | 'details';
 export type CatalogMode = 'equipment' | 'material';
@@ -64,6 +66,10 @@ type Draft = {
   siteAccessNotes: string;
   offloadAtSite: boolean;
   termsAccepted: boolean;
+  routeDistanceKm?: number;
+  deliveryFeeNgn?: number;
+  siteLat?: number;
+  siteLng?: number;
 };
 
 const DETAIL_STEPS: DetailStep[] = ['booking', 'site', 'confirm'];
@@ -177,38 +183,13 @@ function daysBetween(start: string, end: string) {
   return Math.max(0, Math.round((b - a) / 86400000));
 }
 
-function calcAmount(draft: Draft): { amount: number; breakdown: string } {
-  const p = draft.product;
-  if (p.kind === 'material') {
-    const qty = Math.max(p.minQty ?? 1, draft.quantity || 0);
-    const unit = p.pricePerUnit ?? 0;
-    const delivery = draft.needDelivery ? 15_000 : 0;
-    return {
-      amount: qty * unit + delivery,
-      breakdown: `${qty} ${p.unit}${qty === 1 ? '' : 's'} × ${formatNgn(unit)}${delivery ? ` + ${formatNgn(delivery)} delivery` : ''}`,
-    };
-  }
-  if (p.mobility === 'stationary') {
-    const hrs = Math.max(1, draft.hours || 0);
-    const rate = p.rateHourly ?? 0;
-    return {
-      amount: hrs * rate,
-      breakdown: `${hrs} hour${hrs === 1 ? '' : 's'} × ${formatNgn(rate)} (fixed plant)`,
-    };
-  }
-  const days = Math.max(1, daysBetween(draft.startDate, draft.endDate) || 1);
-  const rate = p.rateDaily ?? 0;
-  const delivery = draft.needDelivery ? 25_000 : 0;
-  const caution = p.cautionFeeNgn ?? 0;
-  const hire = days * rate + delivery;
-  return {
-    amount: hire + caution,
-    breakdown: `${days} day${days === 1 ? '' : 's'} × ${formatNgn(rate)}${delivery ? ` + ${formatNgn(delivery)} haulage` : ''}${caution ? ` + ${formatNgn(caution)} caution` : ''}`,
-  };
+function calcAmount(draft: Draft) {
+  return calcMarketplaceAmount(draft);
 }
 
 export function MarketplaceBookingFlow({
   q,
+  searchLocation = '',
   mode,
   userName,
   userEmail,
@@ -219,6 +200,8 @@ export function MarketplaceBookingFlow({
   onPaid,
 }: {
   q: string;
+  /** Uber-style “where” filter (Ogun city / LGA). */
+  searchLocation?: string;
   /** Machines = bookings. Materials = marketplace. */
   mode: CatalogMode;
   userName: string;
@@ -269,12 +252,14 @@ export function MarketplaceBookingFlow({
 
   const products = useMemo(() => {
     const hay = q.trim().toLowerCase();
+    const loc = searchLocation.trim();
     return publishedCatalog().filter((p) => {
       if (p.kind !== mode) return false;
+      if (!catalogLocationMatches(p.location, loc)) return false;
       if (!hay) return true;
-      return `${p.title} ${p.blurb} ${p.vendor} ${p.location} ${p.tag}`.toLowerCase().includes(hay);
+      return `${p.title} ${p.blurb} ${p.vendor} ${p.tag}`.toLowerCase().includes(hay);
     });
-  }, [mode, q]);
+  }, [mode, q, searchLocation]);
 
   const pricing = draft ? calcAmount(draft) : null;
 
@@ -478,7 +463,9 @@ export function MarketplaceBookingFlow({
             </div>
             {products.length === 0 ? (
               <p className="rounded-[18px] border border-dashed border-[var(--border)] px-4 py-10 text-center text-[14px] text-[var(--fy-faint)]">
-                No listings match your search.
+                {searchLocation.trim() || q.trim()
+                  ? 'No listings in this area match your search. Try another LGA or clear the location filter.'
+                  : 'No listings match your search.'}
               </p>
             ) : null}
           </motion.section>

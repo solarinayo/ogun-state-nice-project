@@ -2,7 +2,7 @@
 window.I18N = {
   langs: ['en', 'yo', 'ha', 'ig'],
   text: {
-    title: ['OGUN NICE · Industrial raw materials and equipment', 'OGUN NICE · Ohun èlò aise àti ẹ̀rọ ilé iṣẹ́', 'OGUN NICE · Kayan masana\'antu da injina', 'OGUN NICE · Akụrụngwa na ngwa ụlọ ọrụ'],
+    title: ['Sourceam · Industrial raw materials and equipment', 'Sourceam · Ohun èlò aise àti ẹ̀rọ ilé iṣẹ́', 'Sourceam · Kayan masana\'antu da injina', 'Sourceam · Akụrụngwa na ngwa ụlọ ọrụ'],
     navHow: ['How it works', 'Bí ó ṣe ń ṣiṣẹ́', 'Yadda yake aiki', 'Otu o si arụ ọrụ'],
     navCat: ['Categories', 'Àwọn ẹ̀ka', 'Rukunoni', 'Ụdị dị iche iche'],
     signIn: ['Sign in', 'Wọlé', 'Shiga', 'Banye'],
@@ -56,10 +56,10 @@ window.I18N = {
     m6: ['Timber and wood', 'Pákó àti igi', 'Katako', 'Osisi na plank'],
     made: ['Made in', 'A ṣe é ní', 'An yi a', 'Emere na'],
     madeBig: ['Made in Ogun State', 'A ṣe é ní Ìpínlẹ̀ Ògùn', 'An yi a Jihar Ogun', 'Emere na Steeti Ogun'],
-    apText: ['Own equipment or supply raw materials? Put your business on OGUN NICE.', 'Ṣé o ní ẹ̀rọ tàbí o ń pèsè ohun èlò? Gbé iṣẹ́ rẹ sí OGUN NICE.', 'Kana da injina ko kana samar da kaya? Saka kasuwancinka a OGUN NICE.', 'Ị nwere ngwa ma ọ bụ na-ebubata akụrụngwa? Tinye azụmahịa gị na OGUN NICE.'],
+    apText: ['Own equipment or supply raw materials? Put your business on Sourceam.', 'Ṣé o ní ẹ̀rọ tàbí o ń pèsè ohun èlò? Gbé iṣẹ́ rẹ sí Sourceam.', 'Kana da injina ko kana samar da kaya? Saka kasuwancinka a Sourceam.', 'Ị nwere ngwa ma ọ bụ na-ebubata akụrụngwa? Tinye azụmahịa gị na Sourceam.'],
     apBtn: ['Apply to list your business →', 'Béèrè láti fi iṣẹ́ rẹ sí i →', 'Nemi saka kasuwancinka →', 'Tinye akwụkwọ maka azụmahịa gị →'],
     scroll: ['↓ Scroll to open', '↓ Yí lọ sísàlẹ̀ láti ṣí i', '↓ Gungura don buɗewa', '↓ Pịgharịa ka o meghee'],
     contact: ['Contact', 'Kàn sí wa', 'Tuntuɓe mu', 'Kpọtụrụ anyị'],
-    legal: ['Payment and handover happen directly between the parties, outside OGUN NICE.', 'Ìsanwó àti ìfàlélọ́wọ́ máa ń wáyé ní tààràtà láàrín àwọn méjèèjì, lẹ́yìn òde OGUN NICE.', 'Biya da miƙa kaya suna faruwa kai tsaye tsakanin ɓangarorin, a wajen OGUN NICE.', 'Ịkwụ ụgwọ na inyefe ngwa na-eme ozugbo n\'etiti ndị ahụ, n\'èzí OGUN NICE.']
+    legal: ['Payment and handover happen directly between the parties, outside Sourceam.', 'Ìsanwó àti ìfàlélọ́wọ́ máa ń wáyé ní tààràtà láàrín àwọn méjèèjì, lẹ́yìn òde Sourceam.', 'Biya da miƙa kaya suna faruwa kai tsaye tsakanin ɓangarorin, a wajen Sourceam.', 'Ịkwụ ụgwọ na inyefe ngwa na-eme ozugbo n\'etiti ndị ahụ, n\'èzí Sourceam.']
   }
 };

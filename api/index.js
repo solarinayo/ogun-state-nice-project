@@ -1,8 +1,8 @@
-const serverless = require('serverless-http');
-const app = require('../backend/src/app');
-
-/** Vercel serverless entry — same Express app as the backend service. */
-const handler = serverless(app);
+/**
+ * Vercel re-exports the backend serverless handler so dependencies resolve from `backend/`.
+ * (Requiring `serverless-http` here would fail — it is only installed under `backend/`.)
+ */
+const handler = require('../backend/src/vercel');
 
 module.exports = handler;
 module.exports.config = { maxDuration: 30 };

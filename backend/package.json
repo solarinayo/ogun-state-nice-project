@@ -2,7 +2,7 @@
   "name": "nice-backend",
   "version": "0.1.0",
   "private": true,
-  "description": "NICE (Nigeria Innovation Cluster Exchange) - REST API",
+  "description": "Sourceam (Nigeria Innovation Cluster Exchange) - REST API",
   "main": "src/server.js",
   "engines": {
     "node": ">=20"

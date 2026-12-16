@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import {
   ArrowLeft,
   ArrowRight,
@@ -20,6 +21,21 @@ import { useLocale } from '@/contexts/LocaleContext';
 import { rateLabel, type CatalogProduct } from '@/lib/marketplace-catalog';
 import { formatNgn } from '@/lib/paystack-escrow';
 import { niceFieldClass, niceInputClass, niceLabelClass } from '@/lib/nice-form';
+import { OGUN_LGAS } from '@/lib/ogun-locations';
+import { deliveryApplies } from '@/lib/ogun-delivery-route';
+
+const DeliveryRouteMap = dynamic(
+  () =>
+    import('@/components/dashboard/DeliveryRouteMap').then((m) => ({
+      default: m.DeliveryRouteMap,
+    })),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-[280px] animate-pulse rounded-[22px] border border-[var(--border)] bg-muted" />
+    ),
+  },
+);
 
 export type DeliveryWindow = 'morning' | 'afternoon' | 'evening' | 'flexible';
 
@@ -45,32 +61,13 @@ export type BookingDraft = {
   siteAccessNotes: string;
   offloadAtSite: boolean;
   termsAccepted: boolean;
+  routeDistanceKm?: number;
+  deliveryFeeNgn?: number;
+  siteLat?: number;
+  siteLng?: number;
 };
 
 export type DetailStep = 'booking' | 'site' | 'confirm';
-
-const OGUN_LGAS = [
-  'Abeokuta North',
-  'Abeokuta South',
-  'Ado-Odo/Ota',
-  'Ewekoro',
-  'Ifo',
-  'Ijebu East',
-  'Ijebu North',
-  'Ijebu North East',
-  'Ijebu Ode',
-  'Ikenne',
-  'Imeko Afon',
-  'Ipokia',
-  'Obafemi Owode',
-  'Odeda',
-  'Odogbolu',
-  'Ogun Waterside',
-  'Remo North',
-  'Shagamu',
-  'Yewa North',
-  'Yewa South',
-] as const;
 
 export function OnboardProgress({
   label,
@@ -144,6 +141,7 @@ export function MarketplaceBookingDetailsStep({
   const p = draft.product;
   const showWindow =
     draft.needDelivery || p.kind === 'material' || p.mobility === 'movable';
+  const showRouteMap = deliveryApplies(p, draft.needDelivery);
 
   return (
     <div className="mx-auto w-full max-w-3xl">
@@ -288,7 +286,14 @@ export function MarketplaceBookingDetailsStep({
                   <input
                     type="checkbox"
                     checked={draft.needDelivery}
-                    onChange={(e) => setDraft({ ...draft, needDelivery: e.target.checked })}
+                    onChange={(e) =>
+                      setDraft({
+                        ...draft,
+                        needDelivery: e.target.checked,
+                        routeDistanceKm: undefined,
+                        deliveryFeeNgn: undefined,
+                      })
+                    }
                     className="accent-[#0AA516]"
                   />
                   {t('booking.deliveryReturn')}
@@ -341,7 +346,14 @@ export function MarketplaceBookingDetailsStep({
                   <input
                     type="checkbox"
                     checked={draft.needDelivery}
-                    onChange={(e) => setDraft({ ...draft, needDelivery: e.target.checked })}
+                    onChange={(e) =>
+                      setDraft({
+                        ...draft,
+                        needDelivery: e.target.checked,
+                        routeDistanceKm: undefined,
+                        deliveryFeeNgn: undefined,
+                      })
+                    }
                     className="accent-[#0AA516]"
                   />
                   {t('booking.deliverSite')}
@@ -358,7 +370,14 @@ export function MarketplaceBookingDetailsStep({
               <span className="text-[13px] font-semibold">{t('booking.lga')}</span>
               <select
                 value={draft.lga}
-                onChange={(e) => setDraft({ ...draft, lga: e.target.value })}
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    lga: e.target.value,
+                    routeDistanceKm: undefined,
+                    deliveryFeeNgn: undefined,
+                  })
+                }
                 className={niceInputClass({})}
               >
                 {OGUN_LGAS.map((lga) => (
@@ -415,6 +434,32 @@ export function MarketplaceBookingDetailsStep({
                 className={niceInputClass({})}
               />
             </label>
+
+            {showRouteMap ? (
+              <div className="sm:col-span-2">
+                <DeliveryRouteMap
+                  vendorHub={p.location}
+                  vendorName={p.vendor}
+                  siteLga={draft.lga}
+                  product={p}
+                  siteLat={draft.siteLat}
+                  siteLng={draft.siteLng}
+                  onRouteUpdate={(update) =>
+                    setDraft({
+                      ...draft,
+                      routeDistanceKm: update.routeDistanceKm,
+                      deliveryFeeNgn: update.deliveryFeeNgn,
+                      siteLat: update.siteLat,
+                      siteLng: update.siteLng,
+                    })
+                  }
+                />
+              </div>
+            ) : p.mobility === 'movable' && !draft.needDelivery ? (
+              <p className="sm:col-span-2 rounded-2xl border border-dashed border-[var(--border)] px-4 py-3 text-[13px] text-muted-foreground">
+                {t('route.pickupAtVendor', { hub: p.location })}
+              </p>
+            ) : null}
           </div>
         ) : null}
 
@@ -460,6 +505,15 @@ export function MarketplaceBookingDetailsStep({
                 <dt className="text-muted-foreground">{t('booking.summary.vendor')}</dt>
                 <dd className="font-medium">{p.vendor}</dd>
               </div>
+              {draft.routeDistanceKm != null && draft.deliveryFeeNgn ? (
+                <div className="sm:col-span-2">
+                  <dt className="text-muted-foreground">{t('booking.summary.route')}</dt>
+                  <dd className="mt-1 font-medium">
+                    {p.location} → {draft.lga} · {draft.routeDistanceKm.toFixed(1)} km ·{' '}
+                    {t('route.haulage')} {formatNgn(draft.deliveryFeeNgn)}
+                  </dd>
+                </div>
+              ) : null}
               <div className="sm:col-span-2">
                 <dt className="text-muted-foreground">{t('booking.summary.charges')}</dt>
                 <dd className="mt-1 font-medium">{pricing?.breakdown}</dd>

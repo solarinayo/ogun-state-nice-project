@@ -37,7 +37,7 @@ import { useLocale } from '@/contexts/LocaleContext';
 import { LanguageSwitcher } from '@/components/marketplace/LanguageSwitcher';
 
 const REGISTER_SIDE = {
-  kicker: 'JOIN OGUN NICE',
+  kicker: 'JOIN Sourceam',
   title: 'Register on the Ogun cluster.',
   support: 'Pick equipment and/or materials, then tell us if you list, rent, supply, or buy.',
 };

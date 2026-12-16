@@ -44,7 +44,7 @@ function quickAsksFor(product: CatalogProduct): string[] {
   ];
 }
 
-/** Floating vendor chat — OGUN NICE green / forest palette, AI-assisted replies. */
+/** Floating vendor chat — Sourceam green / forest palette, AI-assisted replies. */
 export function VendorChatSheet({
   product,
   open,

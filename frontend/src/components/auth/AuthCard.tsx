@@ -46,7 +46,7 @@ export function AuthCard({
         <div className="pointer-events-none absolute -top-24 -right-24 size-64 rounded-full bg-white/10 blur-3xl" />
         <div className="relative flex items-center gap-2.5">
           <NiceLogoMark />
-          <span className="text-sm font-semibold tracking-tight">OGUN NICE</span>
+          <span className="text-sm font-semibold tracking-tight">Sourceam</span>
         </div>
         <h2 className="relative mt-auto max-w-[20ch] text-balance text-[26px] font-semibold leading-[1.15] tracking-tight">
           {panelTitle ?? 'Equipment rental and raw materials, one Ogun cluster login.'}
@@ -127,7 +127,7 @@ function AuthHeading({
   return (
     <div className="flex flex-col gap-1">
       <span className="text-lg font-semibold text-slate-900">
-        {isLogin ? (title ?? 'Welcome back') : 'Join OGUN NICE'}
+        {isLogin ? (title ?? 'Welcome back') : 'Join Sourceam'}
       </span>
       <span className="text-xs text-slate-500">
         {isLogin

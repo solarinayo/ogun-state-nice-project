@@ -6,5 +6,5 @@ export const OGUN_COLORS = {
   white: '#FFFFFF',
 } as const;
 
-export const APP_DISPLAY_NAME = 'OGUN NICE';
+export const APP_DISPLAY_NAME = 'Sourceam';
 export const APP_LEGAL_NAME = 'Nigeria Innovation Cluster Exchange (Ogun Cluster)';

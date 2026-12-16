@@ -24,6 +24,7 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
   const token = getToken();
   const res = await fetch(`${API_URL}${path}`, {
     ...options,
+    credentials: 'include',
     signal: options.signal ?? AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     headers: {
       'Content-Type': 'application/json',
@@ -35,7 +36,15 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
   const data = await res.json().catch(() => null);
   if (!res.ok) {
     const body = data as ApiErrorBody | null;
-    throw new ApiRequestError(res.status, body?.error?.message || 'Request failed', body?.error?.details);
+    const vercelProtection =
+      data &&
+      typeof data === 'object' &&
+      'message' in data &&
+      String((data as { message?: string }).message).includes('Vercel Authentication');
+    const message = vercelProtection
+      ? 'This preview is protected by Vercel login. Sign in to Vercel in this browser, or turn off Deployment Protection for public demos.'
+      : body?.error?.message || 'Request failed';
+    throw new ApiRequestError(res.status, message, body?.error?.details);
   }
   return data as T;
 }

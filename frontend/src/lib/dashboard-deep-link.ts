@@ -27,18 +27,21 @@ export function parseDashboardDeepLink(params: SearchParamsLike | null | undefin
   const rawView = params?.get('view');
   const view = rawView && VIEWS.has(rawView) ? (rawView as NiceBoardView) : null;
   const q = params?.get('q')?.trim() ?? '';
+  const loc = params?.get('loc')?.trim() ?? '';
   const product = params?.get('product')?.trim() ?? '';
-  return { view, q, product: product || null };
+  return { view, q, loc, product: product || null };
 }
 
 export function dashboardHref(input: {
   view: 'tasks' | 'marketplace' | 'dashboard';
   q?: string;
+  loc?: string;
   product?: string;
 }) {
   const p = new URLSearchParams();
   p.set('view', input.view);
   if (input.q) p.set('q', input.q);
+  if (input.loc) p.set('loc', input.loc);
   if (input.product) p.set('product', input.product);
   return `/dashboard?${p.toString()}`;
 }

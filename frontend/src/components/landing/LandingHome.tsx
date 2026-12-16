@@ -42,7 +42,7 @@ export function LandingHome() {
     <>
       <section className="bg-gradient-to-br from-[#0AA516] via-[#087a12] to-[#15492D] text-white">
         <div className="container-page py-14 sm:py-20">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-white/80">OGUN NICE</p>
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-white/80">Sourceam</p>
           <h1 className="mt-3 max-w-2xl text-3xl font-extrabold leading-tight sm:text-5xl">
             Rent equipment. Source materials. One dashboard.
           </h1>

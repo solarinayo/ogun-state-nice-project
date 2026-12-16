@@ -123,7 +123,7 @@ export function DashboardAlertDialog({
               >
                 <AlertCircle className="h-7 w-7" strokeWidth={2.25} />
               </span>
-              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/75">OGUN NICE</p>
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/75">Sourceam</p>
               <h2 id={titleId} className="mt-1 text-[21px] font-semibold tracking-[-0.03em] text-white">
                 {t('alert.checkDetails')}
               </h2>

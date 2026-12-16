@@ -10,7 +10,7 @@ const plusJakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: 'OGUN NICE · Industrial equipment & raw materials',
+  title: 'Sourceam · Industrial equipment & raw materials',
   description:
     'Hire industrial and manufacturing equipment and source raw materials from verified businesses in the Ogun State innovation cluster.',
 };

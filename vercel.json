@@ -1,15 +1,31 @@
 {
-  "version": 2,
-  "installCommand": "npm install --prefix backend && npm install --prefix frontend",
-  "builds": [
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "backend": {
+      "root": "backend",
+      "framework": "express",
+      "entrypoint": "src/app.js",
+      "installCommand": "npm install"
+    },
+    "frontend": {
+      "root": "frontend",
+      "framework": "nextjs",
+      "installCommand": "npm install",
+      "buildCommand": "npm run build"
+    }
+  },
+  "rewrites": [
     {
-      "src": "api/index.js",
-      "use": "@vercel/node",
-      "config": {
-        "maxLambdaSize": "50mb"
+      "source": "/api/(.*)",
+      "destination": {
+        "service": "backend"
       }
     },
-    { "src": "frontend/package.json", "use": "@vercel/next" }
-  ],
-  "routes": [{ "src": "/api/(.*)", "dest": "/api/index.js" }]
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "frontend"
+      }
+    }
+  ]
 }
